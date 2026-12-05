@@ -1,0 +1,25 @@
+# Secrets
+.env
+.env.*
+*.pem
+*.p8
+*.key
+*service-account*.json
+gcp-key*.json
+
+# Not needed in the image
+.git
+.github
+.idea
+.vscode
+.venv
+venv
+__pycache__
+*.py[cod]
+.pytest_cache
+tests
+docs
+eda/charts
+data/raw
+data/processed
+*.pdf

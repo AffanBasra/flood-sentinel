@@ -1,0 +1,77 @@
+-- 03_load.sql: COPY INTO RAW tables from the S3 stage.
+-- Wrapped in a procedure so 07_tasks.sql can call it weekly.
+-- COPY keeps 64 days of load history and skips files it already loaded,
+-- so re-running is safe. Use FORCE = TRUE only for a deliberate full reload
+-- (STAGING.STG_IDSR_TYPED keeps only the latest load of each file).
+-- Rules checked against the COPY INTO docs:
+--   * MATCH_BY_COLUMN_NAME on CSV needs a file format with PARSE_HEADER = TRUE and no SKIP_HEADER.
+--   * INCLUDE_METADATA only works with MATCH_BY_COLUMN_NAME; the target columns must exist
+--     in the table; for CSV the file format needs ERROR_ON_COLUMN_COUNT_MISMATCH = FALSE.
+--   * A CSV header that does not match a table column (e.g. "week" instead of "epi_week")
+--     is not an error: that column just loads as NULL. The check at the bottom catches it.
+-- Names are fully qualified so the procedure works the same when called from a task.
+
+USE ROLE SYSADMIN;
+USE WAREHOUSE FLOOD_WH;
+USE SCHEMA FLOOD_SENTINEL.RAW;
+
+CREATE OR REPLACE PROCEDURE RAW.SP_LOAD_RAW()
+RETURNS VARCHAR
+LANGUAGE SQL
+EXECUTE AS OWNER
+AS
+$$
+BEGIN
+  COPY INTO FLOOD_SENTINEL.RAW.IDSR_CASES
+    FROM @FLOOD_SENTINEL.RAW.S3_RAW_STAGE/idsr/csv/
+    PATTERN = '.*idsr_cases_.*[.]csv'
+    FILE_FORMAT = (FORMAT_NAME = 'FLOOD_SENTINEL.RAW.FF_CSV_HEADER')
+    MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE
+    INCLUDE_METADATA = (_SOURCE_FILE = METADATA$FILENAME, _LOADED_AT = METADATA$START_SCAN_TIME)
+    ON_ERROR = 'CONTINUE';
+
+  COPY INTO FLOOD_SENTINEL.RAW.PAK_CENSUS_DISTRICTS
+    FROM @FLOOD_SENTINEL.RAW.S3_RAW_STAGE/pakdata/
+    PATTERN = '.*pak_census_districts[.]csv'
+    FILE_FORMAT = (FORMAT_NAME = 'FLOOD_SENTINEL.RAW.FF_CSV_HEADER')
+    MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE
+    INCLUDE_METADATA = (_SOURCE_FILE = METADATA$FILENAME, _LOADED_AT = METADATA$START_SCAN_TIME);
+
+  COPY INTO FLOOD_SENTINEL.RAW.PAK_WEATHER
+    FROM @FLOOD_SENTINEL.RAW.S3_RAW_STAGE/pakdata/
+    PATTERN = '.*pak_weather[.]csv'
+    FILE_FORMAT = (FORMAT_NAME = 'FLOOD_SENTINEL.RAW.FF_CSV_HEADER')
+    MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE
+    INCLUDE_METADATA = (_SOURCE_FILE = METADATA$FILENAME, _LOADED_AT = METADATA$START_SCAN_TIME);
+
+  COPY INTO FLOOD_SENTINEL.RAW.PAK_FLOODS_2022
+    FROM @FLOOD_SENTINEL.RAW.S3_RAW_STAGE/pakdata/
+    PATTERN = '.*pak_floods_2022[.]csv'
+    FILE_FORMAT = (FORMAT_NAME = 'FLOOD_SENTINEL.RAW.FF_CSV_HEADER')
+    MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE
+    INCLUDE_METADATA = (_SOURCE_FILE = METADATA$FILENAME, _LOADED_AT = METADATA$START_SCAN_TIME);
+
+  COPY INTO FLOOD_SENTINEL.RAW.PAK_ECONOMY
+    FROM @FLOOD_SENTINEL.RAW.S3_RAW_STAGE/pakdata/
+    PATTERN = '.*pak_economy[.]csv'
+    FILE_FORMAT = (FORMAT_NAME = 'FLOOD_SENTINEL.RAW.FF_CSV_HEADER')
+    MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE
+    INCLUDE_METADATA = (_SOURCE_FILE = METADATA$FILENAME, _LOADED_AT = METADATA$START_SCAN_TIME);
+
+  RETURN 'RAW load done';
+END;
+$$;
+
+CALL RAW.SP_LOAD_RAW();
+
+-- Check what loaded and what failed
+SELECT TABLE_NAME, FILE_NAME, ROW_COUNT, ERROR_COUNT, FIRST_ERROR_MESSAGE, LAST_LOAD_TIME
+FROM FLOOD_SENTINEL.INFORMATION_SCHEMA.LOAD_HISTORY
+ORDER BY LAST_LOAD_TIME DESC
+LIMIT 50;
+
+-- Header check: should return 0. A non-zero count means the IDSR CSV header names do not
+-- match RAW.IDSR_CASES (expected: year, epi_week, province, district, disease, cases, source_pdf).
+SELECT COUNT(*) AS ROWS_WITH_MISSING_KEYS
+FROM FLOOD_SENTINEL.RAW.IDSR_CASES
+WHERE YEAR IS NULL OR EPI_WEEK IS NULL OR DISTRICT IS NULL OR DISEASE IS NULL;

@@ -1,0 +1,138 @@
+district_raw,district_std,census_district,note
+(Bolan),Kachhi,Kachhi,pdf text glitch or wrapped name
+(Lower),,,"ambiguous or not a district (split name fragment, lab or hospital row): drop"
+(Upper),,,"ambiguous or not a district (split name fragment, lab or hospital row): drop"
+Abbotat bad,Abbottabad,Abbottabad,pdf text glitch or wrapped name
+Abbottabad,Abbottabad,Abbottabad,
+Awaran,Awaran,Awaran,
+Badin,Badin,Badin,
+Bajaur,Bajaur,Bajaur,
+Bannu,Bannu,Bannu,
+Barkhan,Barkhan,Barkhan,
+Batat gram,Battagram,Batagram,pdf text glitch or wrapped name
+Battagram,Battagram,Batagram,
+Benazirabad,Shaheed Benazirabad,Shaheed Benazirabad,pdf text glitch or wrapped name
+Buner,Buner,Buner,
+Central,Karachi Central,Karachi Central,pdf text glitch or wrapped name
+Chagai,Chagai,Chagai,
+Chaman,Chaman,Chaman,
+Charsadda,Charsadda,Charsadda,
+Chitral Lower,Chitral Lower,Lower Chitral,
+Chitral Upper,Chitral Upper,Upper Chitral,
+D.I. Khan,D.I. Khan,Dera Ismail Khan,
+Dadu,Dadu,Dadu,
+Dera Bugti,Dera Bugti,Dera Bugti,
+Dir Lower,Dir Lower,Lower Dir,
+Dir Upper,Dir Upper,Upper Dir,
+Duki,Duki,Duki,
+Feroze,Naushero Feroze,Naushahro Feroze,pdf text glitch or wrapped name
+Ghotki,Ghotki,Ghotki,
+Gwadar,Gwadar,Gwadar,
+Hangu,Hangu,Hangu,
+Haripur,Haripur,Haripur,
+Harnai,Harnai,Harnai,
+Hub,Hub,,"new district created after 2017; not separate in census 2023 table, no population join"
+Hyderabad,Hyderabad,Hyderabad,
+Jacobabad,Jacobabad,Jacobabad,
+Jafaf rabad,Jaffarabad,Jaffarabad,pdf text glitch or wrapped name
+Jaffarabad,Jaffarabad,Jaffarabad,
+Jamshoro,Jamshoro,Jamshoro,
+Jhal Magsi,Jhal Magsi,Jhal Magsi,
+Kachhi,Kachhi,Kachhi,
+Kachhi (Bolan),Kachhi,Kachhi,pdf text glitch or wrapped name
+Kalat,Kalat,Kalat,
+Kamber,Kamber,Kambar Shahdad Kot,
+Karachi,,,"ambiguous or not a district (split name fragment, lab or hospital row): drop"
+Karachi Central,Karachi Central,Karachi Central,
+Karachi East,Karachi East,Karachi East,
+Karachi Keamari,Karachi Keamari,Keamari,
+Karachi Korangi,Karachi Korangi,Korangi,
+Karachi Malir,Karachi Malir,Malir,
+Karachi South,Karachi South,Karachi South,
+Karachi West,Karachi West,Karachi West,
+Karak,Karak,Karak,
+Kashmore,Kashmore,Kashmore,
+Kech (Turbat),Kech (Turbat),Kech,
+Khairpur,Khairpur,Khairpur,
+Kharan,Kharan,Kharan,
+Khuzdar,Khuzdar,Khuzdar,
+Khyber,Khyber,Khyber,
+Killa Abdullah,Killa Abdullah,Killa Abdullah,
+Killa Saifullah,Killa Saifullah,Killa Saifullah,
+Kohat,Kohat,Kohat,
+Kohistan Lower,Kohistan Lower,Lower Kohistan,
+Kohistan Upper,Kohistan Upper,Upper Kohistan,
+Kohlu,Kohlu,Kohlu,
+Kolai Palas,Kolai Palas,Kolai Palas Kohistan,
+Korangi,Karachi Korangi,Korangi,pdf text glitch or wrapped name
+L & C Kurram,L & C Kurram,Kurram,split district; census has one combined district
+Lakki Marwat,Lakki Marwat,Lakki Marwat,
+Larkana,Larkana,Larkana,
+Lasbella,Lasbella,Lasbela,
+Loralai,Loralai,Loralai,
+Malakand,Malakand,Malakand Protected Area,
+Mansehra,Mansehra,Mansehra,
+Mardan,Mardan,Mardan,
+Mastung,Mastung,Mastung,
+Matiari,Matiari,Matiari,
+Mirpurkhas,Mirpurkhas,Mirpur Khas,
+Mohmand,Mohmand,Mohmand,
+MusaKhel,Musakhel,Musakhel,pdf text glitch or wrapped name
+Musakhel,Musakhel,Musakhel,
+NWA,North Waziristan,North Waziristan,pdf text glitch or wrapped name
+Naseerabad,Naseerabad,Nasirabad,
+Naushero,Naushero Feroze,Naushahro Feroze,pdf text glitch or wrapped name
+Naushero Feroze,Naushero Feroze,Naushahro Feroze,
+North Waziristan,North Waziristan,North Waziristan,
+Nowshera,Nowshera,Nowshera,
+Nushki,Nushki,Nushki,
+Orakzai,Orakzai,Orakzai,
+Panjgur,Panjgur,Panjgur,
+Peshawar,Peshawar,Peshawar,
+Pishin,Pishin,Pishin,
+Quetat,Quetta,Quetta,pdf text glitch or wrapped name
+Quetta,Quetta,Quetta,
+QueƩa,Quetta,Quetta,pdf text glitch or wrapped name
+SD Peshawar,,,"ambiguous or not a district (split name fragment, lab or hospital row): drop"
+SD Tank,,,"ambiguous or not a district (split name fragment, lab or hospital row): drop"
+SW (L),South Waziristan (Lower),South Waziristan,split district; census has one combined district
+SWA,South Waziristan (Lower),South Waziristan,split district; census has one combined district
+SWU,South Waziristan (Upper),South Waziristan,split district; census has one combined district
+Sanghar,Sanghar,Sanghar,
+Shaheed,Shaheed Benazirabad,Shaheed Benazirabad,pdf text glitch or wrapped name
+Shaheed Benazirabad,Shaheed Benazirabad,Shaheed Benazirabad,
+Shangla,Shangla,Shangla,
+Sherani,Sherani,Sherani,
+Shikarpur,Shikarpur,Shikarpur,
+Sibi,Sibi,Sibi,
+Sindh Labs,,,"ambiguous or not a district (split name fragment, lab or hospital row): drop"
+Sindh Private TCH,,,"ambiguous or not a district (split name fragment, lab or hospital row): drop"
+Sohbat pur,Sohbat pur,Sohbatpur,
+South Waziristan (Lower),South Waziristan (Lower),South Waziristan,split district; census has one combined district
+South Waziristan (Upper),South Waziristan (Upper),South Waziristan,split district; census has one combined district
+Sujawal,Sujawal,Sujawal,
+Sukkur,Sukkur,Sukkur,
+Surab,Surab,Surab,
+Swabi,Swabi,Swabi,
+Swat,Swat,Swat,
+Tando,,,"ambiguous or not a district (split name fragment, lab or hospital row): drop"
+Tando Allahyar,Tando Allahyar,Tando Allahyar,
+Tando Allahyar Tando Muhammad Khan,,,"ambiguous or not a district (split name fragment, lab or hospital row): drop"
+Tando Muhammad Khan,Tando Muhammad Khan,Tando Muhammad Khan,
+Tank,Tank,Tank,
+Tharparkar,Tharparkar,Tharparkar,
+Thatat,Thatta,Thatta,pdf text glitch or wrapped name
+Thatta,Thatta,Thatta,
+ThaƩa,Thatta,Thatta,pdf text glitch or wrapped name
+Tor Ghar,Tor Ghar,Torghar,
+Umerkot,Umerkot,Umer Kot,
+Upper Kurram,Upper Kurram,Kurram,split district; census has one combined district
+Usta,Usta Muhammad,,"new district created after 2017; not separate in census 2023 table, no population join"
+Usta Muhammad,Usta Muhammad,,"new district created after 2017; not separate in census 2023 table, no population join"
+Washuk,Washuk,Washuk,
+West,Karachi West,Karachi West,pdf text glitch or wrapped name
+Zhob,Zhob,Zhob,
+Ziarat,Ziarat,Ziarat,
+Hangue,Hangu,Hangu,printed spelling
+SW(U),South Waziristan (Upper),South Waziristan,split district; census has one combined district
+Karachi Kemari,Karachi Keamari,Keamari,printed spelling

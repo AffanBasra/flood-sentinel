@@ -1,0 +1,51 @@
+name: export-kpis-to-sheets
+
+# Optional backup data source for Looker Studio: copy the KPI views into a Google Sheet.
+# Runs after the Snowflake tasks (Monday 07:00 UTC), so it exports this week's marts.
+# Needs secrets SNOWFLAKE_*, GOOGLE_SHEET_ID and GOOGLE_SERVICE_ACCOUNT_KEY (the JSON key).
+on:
+  schedule:
+    - cron: "17 9 * * 1"   # Monday 09:17 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+      SNOWFLAKE_PASSWORD: ${{ secrets.SNOWFLAKE_PASSWORD }}
+      SNOWFLAKE_ROLE: ${{ secrets.SNOWFLAKE_ROLE }}
+      SNOWFLAKE_WAREHOUSE: ${{ secrets.SNOWFLAKE_WAREHOUSE }}
+      SNOWFLAKE_DATABASE: ${{ secrets.SNOWFLAKE_DATABASE }}
+      GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
+      GCP_SA_KEY: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_KEY }}
+    steps:
+      - name: Skip if not configured
+        id: cfg
+        run: |
+          if [ -z "$SNOWFLAKE_ACCOUNT" ] || [ -z "$GCP_SA_KEY" ]; then
+            echo "Snowflake or Google secrets not set; skipping export."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.skip != 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.cfg.outputs.skip != 'true'
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Export
+        if: steps.cfg.outputs.skip != 'true'
+        run: |
+          pip install -r requirements.txt
+          umask 077
+          printf '%s' "$GCP_SA_KEY" > "$RUNNER_TEMP/gcp.json"
+          GOOGLE_SERVICE_ACCOUNT_JSON="$RUNNER_TEMP/gcp.json" make sheets

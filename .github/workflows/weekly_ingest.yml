@@ -1,0 +1,57 @@
+name: weekly-ingest
+
+# Scrape new NIH IDSR bulletins and push PDFs + parsed CSVs to S3.
+# Snowflake loads them at 07:00 UTC (snowflake/07_tasks.sql).
+# `python main.py weekly` (ingest/weekly.py) restores the manifest from S3, so weeks
+# already parsed are skipped; --latest 8 catches up if a few Mondays were missed.
+# The job fails (and GitHub emails the workflow owner) when a bulletin parses to 0 rows,
+# an upload fails, or the newest bulletin is more than 4 weeks old. Each run writes a
+# summary to the job page and to s3://$S3_BUCKET/raw/idsr/runs/.
+on:
+  schedule:
+    - cron: "17 5 * * 1"   # Monday 05:17 UTC (10:17 PKT); off the hour, GitHub delays :00 runs
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-ingest
+  cancel-in-progress: false
+
+env:
+  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+  AWS_REGION: ${{ secrets.AWS_REGION }}
+  AWS_DEFAULT_REGION: ${{ secrets.AWS_REGION }}
+  S3_BUCKET: ${{ secrets.S3_BUCKET }}
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Restore state, scrape, upload, check health
+        run: python main.py weekly --out data/raw/idsr --latest 8 --stale-weeks 4
+
+      - name: Keep manifest and run summary as artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: idsr-run-${{ github.run_id }}
+          path: |
+            data/raw/idsr/manifest.csv
+            data/raw/idsr/parse_issues.csv
+            data/raw/idsr/runs/*.json
+          if-no-files-found: ignore
+          retention-days: 30
