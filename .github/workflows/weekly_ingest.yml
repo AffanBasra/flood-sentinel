@@ -5,12 +5,26 @@ name: weekly-ingest
 # `python main.py weekly` (ingest/weekly.py) restores the manifest from S3, so weeks
 # already parsed are skipped; --latest 8 catches up if a few Mondays were missed.
 # The job fails (and GitHub emails the workflow owner) when a bulletin parses to 0 rows,
-# an upload fails, or the newest bulletin is more than 4 weeks old. Each run writes a
-# summary to the job page and to s3://$S3_BUCKET/raw/idsr/runs/.
+# an upload fails, or the newest bulletin is more than 8 weeks old (NIH runs about 5 weeks
+# behind). Each run writes a summary to the job page and to s3://$S3_BUCKET/raw/idsr/runs/.
+#
+# One-off backfill: Actions -> weekly-ingest -> Run workflow, with latest 0, years
+# "2024 2025" and weeks "22 48". It restores the manifest first, so weeks already in S3
+# are skipped.
 on:
   schedule:
     - cron: "17 5 * * 1"   # Monday 05:17 UTC (10:17 PKT); off the hour, GitHub delays :00 runs
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      latest:
+        description: "Newest N bulletins to look at (0 = no limit, for a backfill)"
+        default: "8"
+      years:
+        description: "Backfill only: years, space separated (e.g. 2024 2025)"
+        default: ""
+      weeks:
+        description: "Backfill only: ISO week range FROM TO (e.g. 22 48)"
+        default: ""
 
 permissions:
   contents: read
@@ -42,7 +56,15 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Restore state, scrape, upload, check health
-        run: python main.py weekly --out data/raw/idsr --latest 8 --stale-weeks 4
+        env:   # inputs pass through env vars, never pasted into the script
+          LATEST: ${{ inputs.latest || '8' }}
+          YEARS: ${{ inputs.years }}
+          WEEKS: ${{ inputs.weeks }}
+        run: |
+          args=(--out data/raw/idsr --latest "$LATEST" --stale-weeks 8)
+          if [ -n "$YEARS" ]; then args+=(--years $YEARS); fi
+          if [ -n "$WEEKS" ]; then args+=(--weeks $WEEKS); fi
+          python main.py weekly "${args[@]}"
 
       - name: Keep manifest and run summary as artifact
         if: always()

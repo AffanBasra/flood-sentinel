@@ -148,7 +148,7 @@ Dependabot (`.github/dependabot.yml`) checks GitHub Actions versions and the pip
 
 ## Monitoring
 
-The weekly job fails, and GitHub emails the workflow owner, when a new bulletin parses to 0 rows (layout change), an upload fails, or the newest bulletin is more than 4 weeks old (site or scraper broken). Each run writes a summary to the Actions job page and a JSON record to `s3://$S3_BUCKET/raw/idsr/runs/`. Cost, run time and idempotency are covered in [`docs/operations.md`](docs/operations.md).
+The weekly job fails, and GitHub emails the workflow owner, when a new bulletin parses to 0 rows (layout change), an upload fails, or the newest bulletin is more than 8 weeks old (NIH runs about 5 weeks behind, so longer means the site or scraper broke). Each run writes a summary to the Actions job page and a JSON record to `s3://$S3_BUCKET/raw/idsr/runs/`. Cost, run time and idempotency are covered in [`docs/operations.md`](docs/operations.md).
 
 ## Data sources
 
