@@ -1,4 +1,6 @@
 """Repo-level checks: licence, README, Docker, CI and the scheduled workflow."""
+import re
+
 import yaml
 
 from tests.helpers import ROOT
@@ -32,6 +34,17 @@ def test_ci_runs_tests_and_docker_build_on_pull_requests():
     wf, text = _workflow("ci.yml")
     assert "pull_request" in wf["on"]
     assert "pytest" in text and "docker build" in text
+
+
+def test_workflows_use_current_action_versions():
+    """checkout/setup-python/upload-artifact below v7 run on the deprecated Node 20 runtime
+    (or on an older major); keep every workflow on v7 or later."""
+    old = []
+    for wf in (ROOT / ".github" / "workflows").glob("*.yml"):
+        for action, major in re.findall(r"uses:\s*(actions/[\w-]+)@v(\d+)", wf.read_text(encoding="utf-8")):
+            if int(major) < 7:
+                old.append(f"{wf.name}: {action}@v{major}")
+    assert old == []
 
 
 def test_weekly_workflow_uses_the_entry_point():
