@@ -59,6 +59,8 @@ Other costs:
 - **Alerts**: the job exits non-zero, and GitHub emails whoever last edited the workflow's schedule, when:
   - a new bulletin parses to 0 rows (layout change),
   - an upload fails,
-  - the newest bulletin is more than 4 weeks old (NIH site changed or scraper broken; tune with `--stale-weeks`).
+  - the newest bulletin is more than 8 weeks old. NIH publishes about 5 weeks behind (in December 2026 the newest was week 44 in week 49), so a longer gap means the site changed or the scraper broke. Tune with `--stale-weeks`. Backfill runs (`--years`/`--weeks`) skip this check.
+
+**Backfill**: Actions -> weekly-ingest -> Run workflow, with `latest` 0, `years` `2024 2025` and `weeks` `22 48`. It restores the manifest first, so weeks already in S3 are skipped. It takes about 10-15 minutes, which is free within the Actions allowance.
 - **Warnings only** (logged, job stays green): a bulletin link that fails to download, which is retried next week.
 - **Snowflake**: check task runs with the `TASK_HISTORY` query in `07_tasks.sql`.

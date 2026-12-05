@@ -155,6 +155,25 @@ def test_run_still_reports_when_summary_upload_fails(s3, site, tmp_path, monkeyp
     assert "run summary" in step.read_text()
 
 
+def test_main_passes_backfill_range_and_stale_default(monkeypatch, tmp_path):
+    """Backfill runs through the same job (state restore first), and the default stale
+    limit allows for NIH publishing about 5 weeks behind."""
+    seen = {}
+    monkeypatch.setattr(weekly, "load_dotenv", lambda: None)
+    monkeypatch.setenv("S3_BUCKET", BUCKET)
+    monkeypatch.setattr(weekly, "run", lambda out, **kw: seen.update(kw) or 0)
+    assert weekly.main(["--out", str(tmp_path), "--years", "2024", "2025", "--weeks", "22", "48",
+                        "--latest", "0"]) == 0
+    assert seen == {"latest": 0, "stale_weeks": 8, "years": [2024, 2025], "weeks": [22, 48]}
+
+
+def test_run_backfills_a_year_and_week_range(s3, site, tmp_path):
+    site.items.append({"year": 2024, "week": 30, "url": "u"})
+    assert weekly.run(tmp_path / "r", latest=0, years=[2024], weeks=[22, 48], today=TODAY, s3=s3) == 0
+    assert site.downloads == [30]
+    assert "raw/idsr/csv/idsr_cases_2024_w30.csv" in s3_keys(s3)
+
+
 def test_main_requires_bucket(monkeypatch, tmp_path):
     monkeypatch.delenv("S3_BUCKET", raising=False)
     monkeypatch.setattr(weekly, "load_dotenv", lambda: None)
