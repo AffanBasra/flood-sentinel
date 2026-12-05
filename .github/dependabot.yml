@@ -1,0 +1,19 @@
+# Dependabot opens update PRs; they run CI and are reviewed and merged like any other PR.
+# Monthly, and grouped, so each ecosystem gives at most one PR a month.
+version: 2
+updates:
+  - package-ecosystem: github-actions   # versions of actions in .github/workflows/
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: pip              # requirements.txt and requirements-dev.txt
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      python-packages:
+        patterns: ["*"]

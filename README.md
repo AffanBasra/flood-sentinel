@@ -144,6 +144,8 @@ KPI columns are named `*_BASELINE` / `*_STUDY`, so dashboards keep working; `BAS
 
 `.github/workflows/ci.yml` runs the tests and builds the Docker image on every pull request. Changes reach `main` only through reviewed pull requests with green checks.
 
+Dependabot (`.github/dependabot.yml`) checks GitHub Actions versions and the pip requirements monthly, and opens at most one grouped update PR per ecosystem.
+
 ## Monitoring
 
 The weekly job fails, and GitHub emails the workflow owner, when a new bulletin parses to 0 rows (layout change), an upload fails, or the newest bulletin is more than 4 weeks old (site or scraper broken). Each run writes a summary to the Actions job page and a JSON record to `s3://$S3_BUCKET/raw/idsr/runs/`. Cost, run time and idempotency are covered in [`docs/operations.md`](docs/operations.md).

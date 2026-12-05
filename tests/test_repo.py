@@ -47,6 +47,16 @@ def test_workflows_use_current_action_versions():
     assert old == []
 
 
+def test_dependabot_watches_actions_and_pip_monthly():
+    cfg = yaml.safe_load((ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8"))
+    assert cfg["version"] == 2
+    updates = {u["package-ecosystem"]: u for u in cfg["updates"]}
+    assert set(updates) == {"github-actions", "pip"}
+    for u in updates.values():
+        assert u["directory"] == "/" and u["schedule"]["interval"] == "monthly"
+        assert u.get("groups"), "updates should arrive as one grouped PR per ecosystem"
+
+
 def test_weekly_workflow_uses_the_entry_point():
     wf, text = _workflow("weekly_ingest.yml")
     assert "schedule" in wf["on"]
