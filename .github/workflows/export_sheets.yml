@@ -1,8 +1,10 @@
 name: export-kpis-to-sheets
 
-# Optional backup data source for Looker Studio: copy the KPI views into a Google Sheet.
-# Runs after the Snowflake tasks (Monday 07:00 UTC), so it exports this week's marts.
-# Needs secrets SNOWFLAKE_*, GOOGLE_SHEET_ID and GOOGLE_SERVICE_ACCOUNT_KEY (the JSON key).
+# Backup data source for Looker Studio: copy the five KPI views into a Google Sheet.
+# Reads Athena by default (KPI_SOURCE repo variable, "athena" or "snowflake"). Runs after
+# the weekly ingest (Monday 05:17 UTC) and the Snowflake tasks (07:00 UTC), so it exports
+# this week's data. Needs GOOGLE_SHEET_ID and GOOGLE_SERVICE_ACCOUNT_KEY (the JSON key),
+# plus the AWS secrets (athena) or SNOWFLAKE_* secrets (snowflake). Skips if not set up.
 on:
   schedule:
     - cron: "17 9 * * 1"   # Monday 09:17 UTC
@@ -16,6 +18,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
+      KPI_SOURCE: ${{ vars.KPI_SOURCE || 'athena' }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_DEFAULT_REGION: ${{ secrets.AWS_REGION }}
       SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
       SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
       SNOWFLAKE_PASSWORD: ${{ secrets.SNOWFLAKE_PASSWORD }}
@@ -28,8 +35,11 @@ jobs:
       - name: Skip if not configured
         id: cfg
         run: |
-          if [ -z "$SNOWFLAKE_ACCOUNT" ] || [ -z "$GCP_SA_KEY" ]; then
-            echo "Snowflake or Google secrets not set; skipping export."
+          if [ -z "$GCP_SA_KEY" ] || [ -z "$GOOGLE_SHEET_ID" ]; then
+            echo "Google secrets not set; skipping export."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif [ "$KPI_SOURCE" = "snowflake" ] && [ -z "$SNOWFLAKE_ACCOUNT" ]; then
+            echo "KPI_SOURCE is snowflake but SNOWFLAKE_ACCOUNT is not set; skipping export."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -48,4 +58,4 @@ jobs:
           pip install -r requirements.txt
           umask 077
           printf '%s' "$GCP_SA_KEY" > "$RUNNER_TEMP/gcp.json"
-          GOOGLE_SERVICE_ACCOUNT_JSON="$RUNNER_TEMP/gcp.json" make sheets
+          GOOGLE_SERVICE_ACCOUNT_JSON="$RUNNER_TEMP/gcp.json" python main.py sheets

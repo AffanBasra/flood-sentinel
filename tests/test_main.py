@@ -15,7 +15,7 @@ def test_help_lists_every_command(capsys):
         main.main(["--help"])
     assert e.value.code == 0
     out = capsys.readouterr().out
-    for cmd in ["pakdata", "scrape", "upload", "weekly", "charts", "sheets"]:
+    for cmd in ["pakdata", "scrape", "upload", "weekly", "charts", "sheets", "athena"]:
         assert cmd in out
 
 
@@ -30,6 +30,7 @@ def test_unknown_command_is_rejected():
     ("upload", "ingest.upload_to_s3", "main"),
     ("pakdata", "ingest.load_pakdata", "main"),
     ("weekly", "ingest.weekly", "main"),
+    ("athena", "athena.run", "main"),
 ])
 def test_commands_dispatch_with_their_args(monkeypatch, command, module, attr):
     mod = __import__(module, fromlist=[attr])

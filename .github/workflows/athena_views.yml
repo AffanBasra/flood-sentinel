@@ -1,0 +1,43 @@
+name: athena-views
+
+# Continuous deployment of the Athena KPI views: when a change to athena/*.sql is merged
+# to main, create (CREATE OR REPLACE) every view in order and check each KPI view has
+# rows (athena/run.py). A failed statement or an empty KPI view fails the run, and GitHub
+# emails the owner. Also runnable by hand. Needs the AWS secrets of a user with the
+# flood-sentinel-athena-access policy (infra/lake.yaml, parameter GitHubUserName).
+on:
+  push:
+    branches: [main]
+    paths: ["athena/**"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: athena-views
+  cancel-in-progress: false
+
+env:
+  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+  AWS_REGION: ${{ secrets.AWS_REGION }}
+  AWS_DEFAULT_REGION: ${{ secrets.AWS_REGION }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Create views and check KPIs
+        run: python main.py athena

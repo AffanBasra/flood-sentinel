@@ -50,7 +50,7 @@ flowchart LR
   end
   subgraph Lake["AWS lake (infra/lake.yaml)"]
     LMB["Lambda<br/>CSV -> Parquet, checks"]
-    ATH["Glue Catalog + Athena<br/>year/week partitions"]
+    ATH["Glue Catalog + Athena<br/>staging, star schema, KPI views"]
   end
   LS["Looker Studio report"]
   GS["Google Sheet<br/>(backup source, survives trial end)"]
@@ -60,9 +60,10 @@ flowchart LR
   UP --> S3 -->|storage integration + external stage| RAW --> STG --> MART --> LS
   MART -->|export_kpis_to_sheets.py| GS --> LS
   S3 -->|EventBridge on new CSV| LMB --> ATH
+  ATH -->|export_kpis_to_sheets.py| GS
 ```
 
-Next to Snowflake, an AWS-native query layer (`infra/`, CloudFormation) converts each new weekly CSV to partitioned Parquet and makes it queryable in Athena, with an email alarm on failure. Setup and cost: [`infra/README.md`](infra/README.md).
+Next to Snowflake, an AWS-native query layer (`infra/`, CloudFormation) converts each new CSV to Parquet (IDSR partitioned by year and week) and makes it queryable in Athena, with an email alarm on failure. `athena/` holds the same staging, star schema and five KPI views as Snowflake, in Athena SQL; they deploy automatically when merged, and the Google Sheet export reads them by default. Setup and cost: [`infra/README.md`](infra/README.md).
 
 ## Folder map
 
@@ -71,13 +72,19 @@ main.py               entry point: python main.py <pakdata|scrape|upload|weekly|
 Dockerfile            one image for every command (ENTRYPOINT python main.py)
 .github/workflows/ci.yml             tests + Docker build on every pull request
 .github/workflows/weekly_ingest.yml  weekly scrape + upload to S3 (Mon 05:17 UTC)
-.github/workflows/export_sheets.yml  optional: KPI views -> Google Sheet (Mon 09:17 UTC)
+.github/workflows/export_sheets.yml  optional: KPI views (Athena or Snowflake) -> Google Sheet (Mon 09:17 UTC)
 .github/workflows/reference_data.yml by hand: pakdata reference CSVs -> S3 raw/pakdata/
+.github/workflows/athena_views.yml   on merge of athena/**: create the Athena views, check KPIs
 ingest/
   weekly.py           the scheduled job: restore state, scrape, upload, health checks, run summary
   scrape_idsr.py      download IDSR PDFs, parse district tables to long CSV (incremental, manifest)
   load_pakdata.py     export pakdata datasets to CSV
   upload_to_s3.py     upload a folder to s3://$S3_BUCKET/raw/<source>/ (manifest last)
+athena/
+  01_staging.sql      study settings, seed data and cleaning views (mirrors snowflake/04)
+  02_marts.sql        star schema as views (mirrors snowflake/05)
+  03_kpi_views.sql    the five KPI views, same columns as Snowflake (mirrors snowflake/06)
+  run.py              python main.py athena: create the views in order, check the KPIs have rows
 infra/
   lake.yaml           CloudFormation: Lambda, EventBridge rule, Glue table, Athena workgroup, alarm
   lake_transform.py   the Lambda: raw IDSR and pakdata CSVs -> curated Parquet
@@ -133,7 +140,8 @@ Everything goes through one entry point; `python main.py <command> --help` shows
 | `python main.py upload --src DIR --source NAME [--skip-existing]` | Upload a folder to `s3://$S3_BUCKET/raw/NAME/` |
 | `python main.py pakdata` | Export the pakdata reference datasets to CSV |
 | `python main.py charts` | Rebuild the EDA charts |
-| `python main.py sheets` | Copy the KPI views to a Google Sheet |
+| `python main.py athena` | Create the Athena KPI views (`athena/*.sql`) and check each one has rows |
+| `python main.py sheets` | Copy the KPI views to a Google Sheet (`KPI_SOURCE=athena`, the default, or `snowflake`) |
 
 `--log-level DEBUG` (before the command) or `LOG_LEVEL=DEBUG` gives more detail.
 

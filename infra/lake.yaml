@@ -16,6 +16,15 @@ Parameters:
     Type: String
     Default: arn:aws:lambda:ap-south-1:336392948345:layer:AWSSDKPandas-Python312:32
     Description: AWS SDK for pandas managed layer (pandas + pyarrow) for your region
+  GitHubUserName:
+    Type: String
+    Default: ""
+    Description: >-
+      Optional. The IAM user whose keys are in the GitHub secrets; it gets the Athena
+      policy below (create the KPI views, export them to Sheets). Empty = attach nothing.
+
+Conditions:
+  HasGitHubUser: !Not [!Equals [!Ref GitHubUserName, ""]]
 
 Resources:
   # ---------------------------------------------------------------- transform
@@ -330,6 +339,40 @@ Resources:
         EngineVersion: {SelectedEngineVersion: Athena engine version 3}
         ResultConfiguration:
           OutputLocation: !Sub s3://${BucketName}/athena-results/
+
+  # Lets the GitHub user create the views (python main.py athena) and read the KPIs
+  # (Sheets export): this workgroup and database only, read curated/, write query results.
+  AthenaAccessPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: flood-sentinel-athena-access
+      Description: Run Athena queries in the flood_sentinel workgroup and manage its views
+      Users: !If [HasGitHubUser, [!Ref GitHubUserName], !Ref AWS::NoValue]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: [athena:StartQueryExecution, athena:GetQueryExecution,
+                     athena:GetQueryResults, athena:StopQueryExecution, athena:GetWorkGroup]
+            Resource: !Sub arn:aws:athena:${AWS::Region}:${AWS::AccountId}:workgroup/${WorkGroup}
+          - Effect: Allow
+            Action: [glue:GetDatabase, glue:GetTable, glue:GetTables, glue:GetPartitions,
+                     glue:CreateTable, glue:UpdateTable, glue:DeleteTable]
+            Resource:
+              - !Sub arn:aws:glue:${AWS::Region}:${AWS::AccountId}:catalog
+              - !Sub arn:aws:glue:${AWS::Region}:${AWS::AccountId}:database/${Database}
+              - !Sub arn:aws:glue:${AWS::Region}:${AWS::AccountId}:table/${Database}/*
+          - Effect: Allow
+            Action: [s3:GetBucketLocation, s3:ListBucket]
+            Resource: !Sub arn:aws:s3:::${BucketName}
+            Condition:
+              StringLikeIfExists: {"s3:prefix": ["curated/*", "athena-results/*"]}
+          - Effect: Allow
+            Action: s3:GetObject
+            Resource: !Sub arn:aws:s3:::${BucketName}/curated/*
+          - Effect: Allow
+            Action: [s3:GetObject, s3:PutObject, s3:AbortMultipartUpload]
+            Resource: !Sub arn:aws:s3:::${BucketName}/athena-results/*
 
   # ---------------------------------------------------------------- alerting
   AlertTopic:

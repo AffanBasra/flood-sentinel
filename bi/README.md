@@ -3,7 +3,7 @@
 ## Connection
 
 - **First choice:** Looker Studio's Snowflake connector, pointed at `FLOOD_SENTINEL.ANALYTICS`, using a read-only role and the `FLOOD_WH` warehouse. Each dashboard refresh wakes the warehouse, so set data freshness to 12 hours or more.
-- **Fallback (to be confirmed):** if the connector is not available or costs too much, export the `KPI_*` views on a schedule to Google Sheets (small) or BigQuery and connect Looker Studio to that.
+- **Fallback:** the `export-kpis-to-sheets` workflow copies the five KPI views to a Google Sheet every Monday, from Athena (default, `athena/03_kpi_views.sql`) or Snowflake (repo variable `KPI_SOURCE=snowflake`). Both have the same columns. Connect Looker Studio to the Sheet; it keeps working after the Snowflake trial ends.
 
 Use one data source per KPI view. Do not join in Looker Studio; joins live in Snowflake.
 

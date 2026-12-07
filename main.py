@@ -9,7 +9,8 @@ Commands:
     upload    upload a local folder to s3://$S3_BUCKET/raw/<source> (ingest/upload_to_s3.py)
     weekly    the scheduled job: restore, scrape, upload, monitor  (ingest/weekly.py)
     charts    rebuild the EDA charts in eda/charts/                (eda/make_charts.py)
-    sheets    copy the Snowflake KPI views to a Google Sheet       (bi/export_kpis_to_sheets.py)
+    athena    create the Athena KPI views and check they have rows (athena/run.py)
+    sheets    copy the KPI views (Athena or Snowflake) to a Sheet  (bi/export_kpis_to_sheets.py)
 
 Run from the repo root: default paths (data/raw/..., eda/...) are relative to it.
 Log level: --log-level or the LOG_LEVEL env var (default INFO).
@@ -48,6 +49,11 @@ def _weekly(argv):
     return weekly.main(argv)
 
 
+def _athena(argv):
+    from athena import run
+    return run.main(argv)
+
+
 def _no_options(command, description, argv):
     """Commands without options still answer --help and reject unknown flags,
     so `sheets --help` never runs the export."""
@@ -61,14 +67,14 @@ def _charts(argv):
 
 
 def _sheets(argv):
-    _no_options("sheets", "Copy the Snowflake KPI views to a Google Sheet (needs SNOWFLAKE_* and "
-                          "GOOGLE_* settings).", argv)
+    _no_options("sheets", "Copy the KPI views to a Google Sheet. KPI_SOURCE=athena (default) needs "
+                          "AWS settings, KPI_SOURCE=snowflake needs SNOWFLAKE_*; both need GOOGLE_*.", argv)
     from bi import export_kpis_to_sheets
     return export_kpis_to_sheets.main()
 
 
 COMMANDS = {"pakdata": _pakdata, "scrape": _scrape, "upload": _upload,
-            "weekly": _weekly, "charts": _charts, "sheets": _sheets}
+            "weekly": _weekly, "athena": _athena, "charts": _charts, "sheets": _sheets}
 
 
 def setup_logging(level: str) -> None:
