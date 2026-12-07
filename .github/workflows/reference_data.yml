@@ -1,0 +1,40 @@
+name: reference-data
+
+# Export the pakdata reference datasets (census 2023, weather, 2022 floods, economy) and
+# upload them to s3://$S3_BUCKET/raw/pakdata/. The data ships inside the pakdata package,
+# so it only changes when the package is updated: run this by hand once, and again after
+# a Dependabot PR bumps pakdata. Unchanged files are skipped (sha256), and each upload
+# triggers the lake transform (infra/lake.yaml) for the Athena tables.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+env:
+  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+  AWS_REGION: ${{ secrets.AWS_REGION }}
+  AWS_DEFAULT_REGION: ${{ secrets.AWS_REGION }}
+  S3_BUCKET: ${{ secrets.S3_BUCKET }}
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Export pakdata to CSV
+        run: python main.py pakdata --out data/raw/pakdata
+
+      - name: Upload to S3
+        run: python main.py upload --src data/raw/pakdata --source pakdata --skip-existing

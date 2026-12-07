@@ -72,6 +72,7 @@ Dockerfile            one image for every command (ENTRYPOINT python main.py)
 .github/workflows/ci.yml             tests + Docker build on every pull request
 .github/workflows/weekly_ingest.yml  weekly scrape + upload to S3 (Mon 05:17 UTC)
 .github/workflows/export_sheets.yml  optional: KPI views -> Google Sheet (Mon 09:17 UTC)
+.github/workflows/reference_data.yml by hand: pakdata reference CSVs -> S3 raw/pakdata/
 ingest/
   weekly.py           the scheduled job: restore state, scrape, upload, health checks, run summary
   scrape_idsr.py      download IDSR PDFs, parse district tables to long CSV (incremental, manifest)
@@ -79,7 +80,7 @@ ingest/
   upload_to_s3.py     upload a folder to s3://$S3_BUCKET/raw/<source>/ (manifest last)
 infra/
   lake.yaml           CloudFormation: Lambda, EventBridge rule, Glue table, Athena workgroup, alarm
-  lake_transform.py   the Lambda: raw CSV -> curated Parquet (year/epi_week partitions)
+  lake_transform.py   the Lambda: raw IDSR and pakdata CSVs -> curated Parquet
 tests/                pytest suite (S3 faked with moto, no network or credentials needed)
 snowflake/
   01_setup.sql        warehouse, database, schemas, storage integration, stage
