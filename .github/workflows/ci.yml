@@ -36,6 +36,9 @@ jobs:
       - name: Test
         run: python -m pytest -v
 
+      - name: Lint CloudFormation
+        run: cfn-lint --regions ap-south-1 -- infra/*.yaml
+
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 20
