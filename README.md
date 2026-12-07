@@ -96,8 +96,8 @@ The data comes from [NIH Pakistan IDSR](https://www.nih.org.pk/phb/weekly-bullet
 
 ## Authors
 
-- **[Affan Basra](https://github.com/AffanBasra)**: data pipeline, AWS lake, Athena model, CI/CD
-- **TEAMMATE NAME ([GitHub](https://github.com/TEAMMATE))**: Snowflake warehouse and dashboard
+- **[Affan Ahmad Basra](https://github.com/AffanBasra)**: data pipeline, AWS lake, Athena model, CI/CD
+- **Amna Akhtar Nawabi**: Snowflake warehouse and dashboard
 
 ## License
 
