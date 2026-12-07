@@ -55,6 +55,10 @@ def test_glue_table_matches_the_parquet_files():
     assert [c["Name"] for c in t["PartitionKeys"]] == ["year", "epi_week"]
     params = t["Parameters"]
     assert params["projection.enabled"] == "true"          # no crawler, no partition repair
+    # Athena checks every projected year x week location on an unfiltered query, so a
+    # 100-year range made each KPI query take 25-40 s. Keep it to about 20 years.
+    first, last = (int(y) for y in params["projection.year.range"].split(","))
+    assert first <= 2024 and last >= 2030 and last - first < 20
     assert "year=${year}/epi_week=${epi_week}" in params["storage.location.template"].replace("!", "")
 
 

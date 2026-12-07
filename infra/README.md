@@ -20,7 +20,7 @@ Lambda errors -> CloudWatch alarm -> SNS email
 |---|---|
 | Lambda, not a Glue ETL job | One small file a week. Lambda runs in seconds inside the free tier; a Glue job bills a 1-minute minimum per DPU. |
 | Parquet, partitioned by `year` / `epi_week` | Columnar and compressed, so Athena scans less. A query filtered on a week reads only that week's file. |
-| Partition projection, not a crawler | Athena works out the partition paths from the table definition, so new weeks need no crawler run (which bills per run) and no `MSCK REPAIR`. |
+| Partition projection, not a crawler | Athena works out the partition paths from the table definition, so new weeks need no crawler run (which bills per run) and no `MSCK REPAIR`. The year range is 2020-2039: an unfiltered query checks every projected year x week location, and a 100-year range made each KPI query take 25-40 s. Widen it before studying a year outside the range. |
 | One file per week, overwritten on re-run | Idempotent: re-processing a week replaces its file rather than adding duplicates. |
 | Checks in the Lambda | A CSV with missing columns, rows from another week or negative counts fails the invocation, stays out of the lake, and the alarm emails you. |
 | Workgroup scan cap | No query can scan more than 1 GB (about half a cent), whatever is typed. |
