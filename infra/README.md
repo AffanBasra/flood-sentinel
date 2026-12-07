@@ -3,12 +3,18 @@
 `lake.yaml` is a CloudFormation stack that adds a query layer on AWS next to Snowflake:
 
 ```
-raw/idsr/csv/*.csv --(S3 -> EventBridge "Object Created")--> Lambda lake_transform.py
-    -> curated/idsr_cases/year=YYYY/epi_week=WW/part-0.parquet
-    -> Glue Data Catalog table flood_sentinel.idsr_cases (partition projection)
+raw/idsr/csv/*.csv, raw/pakdata/*.csv --(S3 -> EventBridge "Object Created")--> Lambda lake_transform.py
+    -> curated/idsr_cases/year=YYYY/epi_week=WW/part-0.parquet      (checked, typed)
+    -> curated/pak_census_districts|pak_weather|pak_floods_2022/data.parquet   (reference, as text)
+    -> Glue Data Catalog database flood_sentinel (idsr_cases uses partition projection)
     -> Athena workgroup flood_sentinel (1 GB scan cap per query)
 Lambda errors -> CloudWatch alarm -> SNS email
 ```
+
+| Table | Source | Columns |
+|---|---|---|
+| `idsr_cases` | weekly IDSR CSVs | typed; partitions `year`, `epi_week` |
+| `pak_census_districts`, `pak_weather`, `pak_floods_2022` | pakdata reference CSVs (`reference-data` workflow) | only the columns the KPIs use, all text, like Snowflake `RAW`; the views type them with `TRY_CAST` |
 
 | Piece | Why this choice |
 |---|---|
@@ -18,6 +24,7 @@ Lambda errors -> CloudWatch alarm -> SNS email
 | One file per week, overwritten on re-run | Idempotent: re-processing a week replaces its file rather than adding duplicates. |
 | Checks in the Lambda | A CSV with missing columns, rows from another week or negative counts fails the invocation, stays out of the lake, and the alarm emails you. |
 | Workgroup scan cap | No query can scan more than 1 GB (about half a cent), whatever is typed. |
+| Reference data as text | Mirrors Snowflake `RAW` (all `VARCHAR`): loading never fails on a type, typing is done once in the views, and columns are picked by name, so a reordered pakdata CSV still loads. |
 | Inline Lambda code | The stack deploys from the console with no packaging step. A test keeps the inline copy identical to `lake_transform.py`, and CI runs `cfn-lint` on the template. |
 
 ## Deploy (console, about 10 minutes)
@@ -31,7 +38,8 @@ Lambda errors -> CloudWatch alarm -> SNS email
    - Tick "I acknowledge that AWS CloudFormation might create IAM resources" and create.
 3. **Confirm the email** from AWS Notifications (otherwise alarms are not delivered).
 4. **Backfill the weeks already in S3**: Lambda -> `flood-sentinel-lake-transform` -> Test -> new event with body `{"backfill": true}` -> Test. The result shows `{"converted": N}`, one per weekly CSV.
-5. **Query**: Athena -> Query editor -> workgroup `flood_sentinel` -> database `flood_sentinel`:
+5. **Load the reference data**: Actions -> reference-data -> Run workflow. It uploads the pakdata CSVs to `raw/pakdata/`, and each upload is converted within seconds.
+6. **Query**: Athena -> Query editor -> workgroup `flood_sentinel` -> database `flood_sentinel`:
 
 ```sql
 SELECT year, epi_week, SUM(cases) AS cases
@@ -43,7 +51,7 @@ ORDER BY epi_week;
 
 From then on, every CSV the Monday job uploads is converted within seconds.
 
-To update the stack after a change to `lake.yaml`: CloudFormation -> the stack -> Update -> Replace current template.
+To update the stack after a change to `lake.yaml`: CloudFormation -> the stack -> Update -> Replace existing template -> upload the new `lake.yaml`, keep the parameters. Then run the Lambda test event `{"backfill": true}` again if the change affects existing files.
 To remove it: delete the stack. Curated files and Athena results in the bucket stay; delete `curated/` and `athena-results/` yourself if needed.
 
 ## Cost

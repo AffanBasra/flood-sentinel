@@ -64,6 +64,13 @@ def test_weekly_workflow_uses_the_entry_point():
     assert "|| echo" not in text                # state restore errors must not be swallowed
 
 
+def test_reference_data_workflow_exports_and_uploads_pakdata():
+    wf, text = _workflow("reference_data.yml")
+    assert set(wf["on"]) == {"workflow_dispatch"}          # static data: run by hand
+    assert "python main.py pakdata" in text
+    assert "python main.py upload" in text and "--source pakdata" in text
+
+
 def test_weekly_workflow_can_backfill_from_the_actions_tab():
     wf, text = _workflow("weekly_ingest.yml")
     inputs = wf["on"]["workflow_dispatch"]["inputs"]

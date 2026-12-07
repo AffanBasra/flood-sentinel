@@ -52,6 +52,40 @@ def test_handler_converts_the_new_csv(s3, monkeypatch):
     assert s3_keys(s3, "curated/") == ["curated/idsr_cases/year=2025/epi_week=30/part-0.parquet"]
 
 
+CENSUS = (b"district_code,province,division,district,area_sq_km,population_2023,male,population_2017,"
+          b"urban_pct,literacy_rate_pct,hh_drinking_water_inside_pct,hh_no_toilet_pct\n"
+          b"101,Sindh,Hyderabad,Dadu,7866,1742320,900000,1550390,24.5,,30.1,20.2\n")
+
+
+def test_target_key_for_reference_data():
+    assert lt.target_key("raw/pakdata/pak_census_districts.csv") == "curated/pak_census_districts/data.parquet"
+    assert lt.target_key("raw/pakdata/pak_economy.csv") is None      # not used by the KPIs
+    assert lt.target_key("raw/pakdata/other.csv") is None
+
+
+def test_reference_csv_keeps_declared_columns_as_text():
+    """Like Snowflake RAW: only the declared columns, all text; typing happens in views.
+    Blanks stay empty strings, so TRY_CAST in Athena turns them into NULL."""
+    data, rows = lt.ref_to_parquet(CENSUS, "pak_census_districts")
+    df = pd.read_parquet(io.BytesIO(data))
+    assert rows == 1
+    assert list(df.columns) == lt.REF["pak_census_districts"]
+    assert df.loc[0, "population_2023"] == "1742320" and df.loc[0, "literacy_rate_pct"] == ""
+
+
+def test_reference_csv_missing_a_column_is_rejected():
+    with pytest.raises(ValueError, match="column"):
+        lt.ref_to_parquet(CENSUS.replace(b"population_2023", b"pop"), "pak_census_districts")
+
+
+def test_handler_converts_reference_data(s3, monkeypatch):
+    monkeypatch.setenv("BUCKET", BUCKET)
+    s3.put_object(Bucket=BUCKET, Key="raw/pakdata/pak_census_districts.csv", Body=CENSUS)
+    assert lt.handler(_event("raw/pakdata/pak_census_districts.csv"), None) == {"converted": 1}
+    assert lt.handler({"backfill": True}, None) == {"converted": 1}
+    assert s3_keys(s3, "curated/") == ["curated/pak_census_districts/data.parquet"]
+
+
 def test_handler_backfill_converts_every_csv_and_is_idempotent(s3, monkeypatch):
     monkeypatch.setenv("BUCKET", BUCKET)
     for week in (30, 31):

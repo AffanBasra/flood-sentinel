@@ -35,9 +35,22 @@ def test_lambda_inline_code_is_the_tested_module():
     assert len(source.encode()) < 4096
 
 
+def _tables():
+    return {r["Properties"]["TableInput"]["Name"]: r["Properties"]["TableInput"]
+            for r in _of_type("AWS::Glue::Table")}
+
+
+def test_reference_tables_match_the_parquet_files():
+    tables = _tables()
+    for name, columns in lt.REF.items():
+        t = tables[name]
+        assert [c["Name"] for c in t["StorageDescriptor"]["Columns"]] == columns
+        assert {c["Type"] for c in t["StorageDescriptor"]["Columns"]} == {"string"}
+        assert t["StorageDescriptor"]["Location"].endswith(f"/curated/{name}/")
+
+
 def test_glue_table_matches_the_parquet_files():
-    (table,) = _of_type("AWS::Glue::Table")
-    t = table["Properties"]["TableInput"]
+    t = _tables()["idsr_cases"]
     assert [c["Name"] for c in t["StorageDescriptor"]["Columns"]] == lt.COLUMNS
     assert [c["Name"] for c in t["PartitionKeys"]] == ["year", "epi_week"]
     params = t["Parameters"]
@@ -56,7 +69,7 @@ def test_new_csvs_trigger_the_lambda_and_errors_alarm():
     (rule,) = _of_type("AWS::Events::Rule")
     pattern = rule["Properties"]["EventPattern"]
     assert pattern["detail-type"] == ["Object Created"]
-    assert pattern["detail"]["object"]["key"] == [{"prefix": "raw/idsr/csv/"}]
+    assert pattern["detail"]["object"]["key"] == [{"prefix": p} for p in lt.SRC]
     (alarm,) = _of_type("AWS::CloudWatch::Alarm")
     assert alarm["Properties"]["MetricName"] == "Errors"
     (log_group,) = _of_type("AWS::Logs::LogGroup")
