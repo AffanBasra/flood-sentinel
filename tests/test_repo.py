@@ -33,7 +33,7 @@ def _workflow(name):
 def test_ci_runs_tests_and_docker_build_on_pull_requests():
     wf, text = _workflow("ci.yml")
     assert "pull_request" in wf["on"]
-    assert "pytest" in text and "docker build" in text
+    assert "pytest" in text and "docker build" in text and "cfn-lint" in text
 
 
 def test_workflows_use_current_action_versions():

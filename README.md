@@ -48,6 +48,10 @@ flowchart LR
     STG["STAGING<br/>typed views, name mapping,<br/>ISO weeks, pivot"]
     MART["ANALYTICS<br/>star schema + KPI views"]
   end
+  subgraph Lake["AWS lake (infra/lake.yaml)"]
+    LMB["Lambda<br/>CSV -> Parquet, checks"]
+    ATH["Glue Catalog + Athena<br/>year/week partitions"]
+  end
   LS["Looker Studio report"]
   GS["Google Sheet<br/>(backup source, survives trial end)"]
 
@@ -55,7 +59,10 @@ flowchart LR
   PAK --> LPD --> UP
   UP --> S3 -->|storage integration + external stage| RAW --> STG --> MART --> LS
   MART -->|export_kpis_to_sheets.py| GS --> LS
+  S3 -->|EventBridge on new CSV| LMB --> ATH
 ```
+
+Next to Snowflake, an AWS-native query layer (`infra/`, CloudFormation) converts each new weekly CSV to partitioned Parquet and makes it queryable in Athena, with an email alarm on failure. Setup and cost: [`infra/README.md`](infra/README.md).
 
 ## Folder map
 
@@ -70,6 +77,9 @@ ingest/
   scrape_idsr.py      download IDSR PDFs, parse district tables to long CSV (incremental, manifest)
   load_pakdata.py     export pakdata datasets to CSV
   upload_to_s3.py     upload a folder to s3://$S3_BUCKET/raw/<source>/ (manifest last)
+infra/
+  lake.yaml           CloudFormation: Lambda, EventBridge rule, Glue table, Athena workgroup, alarm
+  lake_transform.py   the Lambda: raw CSV -> curated Parquet (year/epi_week partitions)
 tests/                pytest suite (S3 faked with moto, no network or credentials needed)
 snowflake/
   01_setup.sql        warehouse, database, schemas, storage integration, stage
@@ -142,7 +152,7 @@ KPI columns are named `*_BASELINE` / `*_STUDY`, so dashboards keep working; `BAS
 
 `python -m pytest` (after `pip install -r requirements-dev.txt`). The suite needs no network or credentials: S3 is faked with moto, the NIH site is faked, and parser tests use a generated bulletin PDF. Snowflake SQL is checked statically (study years come from config, KPI names match the export, name maps agree); run the SQL in Snowflake to test it fully.
 
-`.github/workflows/ci.yml` runs the tests and builds the Docker image on every pull request. Changes reach `main` only through reviewed pull requests with green checks.
+`.github/workflows/ci.yml` runs the tests, lints the CloudFormation template (`cfn-lint`) and builds the Docker image on every pull request. Changes reach `main` only through reviewed pull requests with green checks.
 
 Dependabot (`.github/dependabot.yml`) checks GitHub Actions versions and the pip requirements monthly, and opens at most one grouped update PR per ecosystem.
 

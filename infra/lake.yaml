@@ -1,0 +1,250 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Flood Sentinel lake. A Lambda turns each raw IDSR CSV into Parquet partitioned by
+  year and week, a Glue Data Catalog table describes it (partition projection, no
+  crawler), an Athena workgroup queries it with a scan cap, and an email alarm fires
+  when the Lambda fails. Uses the existing raw bucket. Deploy steps: infra/README.md.
+
+Parameters:
+  BucketName:
+    Type: String
+    Description: The existing bucket that holds raw/ (same as the S3_BUCKET secret)
+  AlertEmail:
+    Type: String
+    Description: Gets an email when the transform fails (confirm the subscription email)
+  PandasLayerArn:
+    Type: String
+    Default: arn:aws:lambda:ap-south-1:336392948345:layer:AWSSDKPandas-Python312:32
+    Description: AWS SDK for pandas managed layer (pandas + pyarrow) for your region
+
+Resources:
+  # ---------------------------------------------------------------- transform
+  TransformLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/flood-sentinel-lake-transform
+      RetentionInDays: 14
+
+  TransformRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: lake-transform   # least privilege: read raw CSVs, write curated Parquet
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt TransformLogGroup.Arn
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !Sub arn:aws:s3:::${BucketName}
+                Condition: {StringLike: {"s3:prefix": ["raw/idsr/csv/*"]}}
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub arn:aws:s3:::${BucketName}/raw/idsr/csv/*
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub arn:aws:s3:::${BucketName}/curated/idsr_cases/*
+
+  TransformFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: TransformLogGroup
+    Properties:
+      FunctionName: flood-sentinel-lake-transform
+      Description: raw/idsr/csv/*.csv -> curated/idsr_cases/ Parquet (infra/lake_transform.py)
+      Runtime: python3.12
+      Handler: index.handler
+      Role: !GetAtt TransformRole.Arn
+      Layers: [!Ref PandasLayerArn]
+      MemorySize: 512
+      Timeout: 300
+      Environment:
+        Variables: {BUCKET: !Ref BucketName}
+      Code:
+        ZipFile: |
+          """Lambda: weekly IDSR CSV in raw/ -> Parquet in curated/, for Athena.
+
+          Runs on EventBridge "Object Created" events for raw/idsr/csv/*.csv. Invoke it with
+          {"backfill": true} to convert every CSV already in the bucket. Each week is one file
+          that a re-run overwrites, so re-runs are idempotent. A file that fails the checks
+          raises, which fails the invocation and triggers the errors alarm.
+          Deployed inline by infra/lake.yaml; keep the two identical (a test checks)."""
+          import io
+          import json
+          import os
+          import re
+
+          import boto3
+          import pandas as pd
+
+          SRC = "raw/idsr/csv/"
+          DST = "curated/idsr_cases"
+          KEY_RE = re.compile(r"idsr_cases_(\d{4})_w(\d{1,2})\.csv$")
+          COLUMNS = ["province", "district", "disease", "cases", "source_pdf"]
+
+
+          def target_key(key):
+              m = KEY_RE.search(key)
+              if not m:
+                  return None
+              return f"{DST}/year={int(m[1])}/epi_week={int(m[2])}/part-0.parquet"
+
+
+          def to_parquet(csv_bytes, year, week):
+              df = pd.read_csv(io.BytesIO(csv_bytes))
+              missing = set(COLUMNS + ["year", "epi_week"]) - set(df.columns)
+              if missing:
+                  raise ValueError(f"missing column(s): {sorted(missing)}")
+              if not ((df["year"] == year) & (df["epi_week"] == week)).all():
+                  raise ValueError(f"rows from another year/week than {year}-W{week:02d}")
+              if (df["cases"] < 0).any():
+                  raise ValueError("negative case counts")
+              df = df[COLUMNS].astype({"cases": "int64"})
+              buf = io.BytesIO()
+              df.to_parquet(buf, index=False)
+              return buf.getvalue(), len(df)
+
+
+          def convert(s3, bucket, key):
+              dst = target_key(key)
+              if dst is None:
+                  return None
+              m = KEY_RE.search(key)
+              body = s3.get_object(Bucket=bucket, Key=key)["Body"].read()
+              data, rows = to_parquet(body, int(m[1]), int(m[2]))
+              s3.put_object(Bucket=bucket, Key=dst, Body=data)
+              print(json.dumps({"src": key, "dst": dst, "rows": rows}))
+              return dst
+
+
+          def handler(event, context):
+              bucket = os.environ["BUCKET"]
+              s3 = boto3.client("s3")
+              if event.get("backfill"):
+                  pages = s3.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=SRC)
+                  keys = [o["Key"] for p in pages for o in p.get("Contents", [])]
+              else:
+                  keys = [event["detail"]["object"]["key"]]
+              done = [k for k in keys if convert(s3, bucket, k)]
+              return {"converted": len(done)}
+
+  CsvCreatedRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Description: A new weekly IDSR CSV in raw/ runs the lake transform
+      EventPattern:
+        source: [aws.s3]
+        detail-type: [Object Created]
+        detail:
+          bucket: {name: [!Ref BucketName]}
+          object: {key: [{prefix: raw/idsr/csv/}]}
+      Targets:
+        - Id: lake-transform
+          Arn: !GetAtt TransformFunction.Arn
+          RetryPolicy: {MaximumRetryAttempts: 2}
+
+  CsvCreatedPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref TransformFunction
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt CsvCreatedRule.Arn
+
+  # ---------------------------------------------------------------- catalog + query
+  Database:
+    Type: AWS::Glue::Database
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseInput:
+        Name: flood_sentinel
+        Description: Curated Flood Sentinel data in S3, queried with Athena
+
+  IdsrCasesTable:
+    Type: AWS::Glue::Table
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseName: !Ref Database
+      TableInput:
+        Name: idsr_cases
+        Description: IDSR weekly cases by district and disease, one Parquet file per week
+        TableType: EXTERNAL_TABLE
+        Parameters:
+          classification: parquet
+          # Partition projection: Athena computes partition paths, so new weeks need no
+          # crawler run or MSCK REPAIR. Weeks with no file simply return no rows.
+          projection.enabled: "true"
+          projection.year.type: integer
+          projection.year.range: "2000,2099"
+          projection.epi_week.type: integer
+          projection.epi_week.range: "1,53"
+          storage.location.template: !Sub "s3://${BucketName}/curated/idsr_cases/year=${!year}/epi_week=${!epi_week}/"
+        PartitionKeys:
+          - {Name: year, Type: int}
+          - {Name: epi_week, Type: int}
+        StorageDescriptor:
+          Location: !Sub s3://${BucketName}/curated/idsr_cases/
+          InputFormat: org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat
+          OutputFormat: org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat
+          SerdeInfo:
+            SerializationLibrary: org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe
+          Columns:
+            - {Name: province, Type: string}
+            - {Name: district, Type: string}
+            - {Name: disease, Type: string}
+            - {Name: cases, Type: bigint}
+            - {Name: source_pdf, Type: string}
+
+  WorkGroup:
+    Type: AWS::Athena::WorkGroup
+    Properties:
+      Name: flood_sentinel
+      Description: Flood Sentinel queries; capped at 1 GB scanned per query
+      RecursiveDeleteOption: true
+      WorkGroupConfiguration:
+        EnforceWorkGroupConfiguration: true
+        PublishCloudWatchMetricsEnabled: true
+        BytesScannedCutoffPerQuery: 1073741824
+        EngineVersion: {SelectedEngineVersion: Athena engine version 3}
+        ResultConfiguration:
+          OutputLocation: !Sub s3://${BucketName}/athena-results/
+
+  # ---------------------------------------------------------------- alerting
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: flood-sentinel-alerts
+      Subscription:
+        - {Protocol: email, Endpoint: !Ref AlertEmail}
+
+  TransformErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: flood-sentinel-lake-transform-errors
+      AlarmDescription: The lake transform failed (bad CSV or code error); check its logs
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - {Name: FunctionName, Value: !Ref TransformFunction}
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+
+Outputs:
+  TransformFunctionName:
+    Value: !Ref TransformFunction
+  AthenaWorkGroup:
+    Value: !Ref WorkGroup
+  GlueTable:
+    Value: !Sub ${Database}.idsr_cases

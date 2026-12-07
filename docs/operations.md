@@ -49,6 +49,7 @@ Total: roughly 120-150 minutes a month, well inside the free 2,000. Expected Git
 
 Other costs:
 - **S3**: a few MB of PDFs per week; storage and requests are well under $0.10 a month.
+- **AWS lake** (`infra/lake.yaml`: Lambda, EventBridge, Glue Catalog, Athena, CloudWatch, SNS): within free allowances at this size, under $0.05 a month in total. Breakdown in [`infra/README.md`](../infra/README.md).
 - **Snowflake**: the real cost. Two serverless tasks run weekly on XSMALL and use credits, including on a trial. Suspend them at the end of the semester (`07_tasks.sql`).
 - The one-off backfill (about 54 bulletins, about 10 minutes) is a manual run.
 
