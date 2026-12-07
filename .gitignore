@@ -30,3 +30,6 @@ data/processed/*
 .DS_Store
 .vscode/
 .idea/
+
+# Local working notes (not published)
+CLAUDE.md
