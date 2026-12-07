@@ -74,3 +74,16 @@ def test_new_csvs_trigger_the_lambda_and_errors_alarm():
     assert alarm["Properties"]["MetricName"] == "Errors"
     (log_group,) = _of_type("AWS::Logs::LogGroup")
     assert log_group["Properties"]["RetentionInDays"] <= 30
+
+
+def test_athena_access_policy_is_scoped_and_optional():
+    """The GitHub user gets Athena rights only for this workgroup, catalog database and
+    the bucket's curated/ and athena-results/ prefixes; no user name, no attachment."""
+    (policy,) = _of_type("AWS::IAM::ManagedPolicy")
+    props = policy["Properties"]
+    assert props["Users"][0] == "HasGitHubUser"                 # !If [HasGitHubUser, ...]
+    statements = props["PolicyDocument"]["Statement"]
+    athena = next(s for s in statements if "athena:StartQueryExecution" in s["Action"])
+    assert "workgroup/${WorkGroup}" in str(athena["Resource"])
+    resources = str([s["Resource"] for s in statements])
+    assert "raw/" not in resources and "s3:DeleteObject" not in str(statements)

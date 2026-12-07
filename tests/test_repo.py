@@ -77,3 +77,16 @@ def test_weekly_workflow_can_backfill_from_the_actions_tab():
     assert {"years", "weeks", "latest"} <= set(inputs)
     # inputs reach the shell through env vars, never pasted into the script (injection)
     assert "${{ inputs." not in "".join(s.get("run", "") for s in wf["jobs"]["ingest"]["steps"])
+
+
+def test_athena_views_deploy_when_the_sql_changes_on_main():
+    wf, text = _workflow("athena_views.yml")
+    assert wf["on"]["push"] == {"branches": ["main"], "paths": ["athena/**"]}
+    assert "workflow_dispatch" in wf["on"]
+    assert "python main.py athena" in text
+
+
+def test_sheets_export_defaults_to_athena():
+    wf, text = _workflow("export_sheets.yml")
+    assert "KPI_SOURCE" in text and "athena" in text
+    assert "secrets.AWS_ACCESS_KEY_ID" in text

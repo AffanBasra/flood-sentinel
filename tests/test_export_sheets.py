@@ -46,7 +46,22 @@ def env(monkeypatch):
     monkeypatch.setattr(exp, "load_dotenv", lambda: None)
 
 
+def test_athena_source_reads_the_same_views(env, monkeypatch):
+    """KPI_SOURCE=athena reads flood_sentinel.kpi_* through Athena, same tabs as Snowflake."""
+    monkeypatch.setenv("KPI_SOURCE", "athena")
+    book, queries = FakeBook(existing=[]), []
+    monkeypatch.setattr(exp.gspread, "service_account", lambda filename: type("C", (), {"open_by_key": lambda self, k: book})())
+    monkeypatch.setattr(exp.boto3, "client", lambda name, **kw: name)
+    monkeypatch.setattr(exp.athena_run, "query",
+                        lambda client, sql: queries.append((client, sql)) or pd.DataFrame({"a": ["1"]}))
+    assert exp.main() == 0
+    assert queries == [("athena", f"SELECT * FROM {v.split('.')[-1].lower()}") for v in exp.VIEWS]
+    assert sorted(book.tabs) == sorted(v.split(".")[-1].lower() for v in exp.VIEWS)
+    assert book.tabs["kpi_hotspots"].data == [["a"], ["1"]]
+
+
 def test_every_view_becomes_a_tab_with_json_safe_values(env, monkeypatch):
+    monkeypatch.setenv("KPI_SOURCE", "snowflake")
     book = FakeBook(existing=["kpi_hotspots"])
     queries, connect_kwargs = [], {}
     monkeypatch.setattr(exp.gspread, "service_account", lambda filename: type("C", (), {"open_by_key": lambda self, k: book})())
