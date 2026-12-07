@@ -1,6 +1,44 @@
 # Architecture
 
-Python lands files in S3. Snowflake does all cleaning and modelling in SQL. Looker Studio reads the KPI views.
+Python lands files in S3. All cleaning and modelling is SQL, written twice to the same contract: Athena views over a serverless Parquet lake (live) and Snowflake (in progress). A dashboard reads the five KPI views.
+
+![Architecture](architecture.svg)
+
+Editable version of the diagram:
+
+```mermaid
+flowchart LR
+  subgraph Sources
+    NIH["NIH IDSR weekly bulletins (PDF)"]
+    PAK["pakdata package<br/>census, weather, floods 2022, WDI"]
+  end
+  subgraph Ingest["Python ingest: main.py weekly (GitHub Actions, Mon 05:17 UTC)"]
+    SCR["scrape_idsr.py<br/>PDF -> CSV, new weeks only"]
+    LPD["load_pakdata.py<br/>-> CSV"]
+    UP["upload_to_s3.py (boto3)"]
+  end
+  S3[("S3 raw/<br/>idsr/pdf, idsr/csv, pakdata")]
+  subgraph Snowflake["Snowflake (Tasks, Mon 07:00 UTC)"]
+    RAW["RAW<br/>COPY INTO, all VARCHAR"]
+    STG["STAGING<br/>typed views, name mapping,<br/>ISO weeks, pivot"]
+    MART["ANALYTICS<br/>star schema + KPI views"]
+  end
+  subgraph Lake["AWS lake (infra/lake.yaml)"]
+    LMB["Lambda<br/>CSV -> Parquet, checks"]
+    ATH["Glue Catalog + Athena<br/>staging, star schema, KPI views"]
+  end
+  LS["Looker Studio report"]
+  GS["Google Sheet<br/>(backup source, survives trial end)"]
+
+  NIH --> SCR --> UP
+  PAK --> LPD --> UP
+  UP --> S3 -->|storage integration + external stage| RAW --> STG --> MART --> LS
+  MART -->|export_kpis_to_sheets.py| GS --> LS
+  S3 -->|EventBridge on new CSV| LMB --> ATH
+  ATH -->|export_kpis_to_sheets.py| GS
+```
+
+Next to Snowflake, an AWS-native query layer (`infra/`, CloudFormation) converts each new CSV to Parquet (IDSR partitioned by year and week) and makes it queryable in Athena, with an email alarm on failure. `athena/` holds the same staging, star schema and five KPI views as Snowflake, in Athena SQL; they deploy automatically when merged, and the Google Sheet export reads them by default. Setup and cost: [`infra/README.md`](../infra/README.md).
 
 ## 1. Ingest (Python, GitHub Actions)
 
