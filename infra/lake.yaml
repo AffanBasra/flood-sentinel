@@ -229,7 +229,9 @@ Resources:
           # crawler run or MSCK REPAIR. Weeks with no file simply return no rows.
           projection.enabled: "true"
           projection.year.type: integer
-          projection.year.range: "2000,2099"
+          # Kept to ~20 years: an unfiltered query checks every year x week location.
+          # Widen it (CloudFormation update) before studying a year outside the range.
+          projection.year.range: "2020,2039"
           projection.epi_week.type: integer
           projection.epi_week.range: "1,53"
           storage.location.template: !Sub "s3://${BucketName}/curated/idsr_cases/year=${!year}/epi_week=${!epi_week}/"

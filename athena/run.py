@@ -106,7 +106,11 @@ def deploy(athena) -> int:
             empty.append(view)
     unmatched = count(athena, "district_name_unmatched")
     if unmatched:
-        log.warning("%d district name(s) have no census match: SELECT * FROM district_name_unmatched", unmatched)
+        log.warning("%d district name(s) have no census match; their cases are left out of the KPIs. "
+                    "Add override rows (district_map.csv and both SQL folders):", unmatched)
+        rows = query(athena, "SELECT source, province, district_raw, issue FROM district_name_unmatched")
+        for row in rows.itertuples(index=False):
+            log.warning("  %s", " | ".join(str(v) for v in row))
     if empty:
         log.error("empty KPI view(s): %s", ", ".join(empty))
         return 1

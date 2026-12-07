@@ -131,7 +131,7 @@ def test_query_returns_a_dataframe():
 
 
 def test_deploy_runs_every_statement_in_order_then_checks_kpis():
-    fake = FakeAthena()
+    fake = FakeAthena(counts={"district_name_unmatched": 0})
     assert run.deploy(fake) == 0
     statements = [q for f in run.SQL_FILES for q in run.split_statements((ATHENA / f).read_text(encoding="utf-8"))]
     assert fake.queries[:len(statements)] == statements
@@ -147,4 +147,13 @@ def test_deploy_stops_at_the_first_failed_statement():
 
 
 def test_deploy_fails_when_a_kpi_view_is_empty():
-    assert run.deploy(FakeAthena(counts={"kpi_hotspots": 0})) == 1
+    assert run.deploy(FakeAthena(counts={"kpi_hotspots": 0, "district_name_unmatched": 0})) == 1
+
+
+def test_deploy_logs_the_unmatched_district_names(caplog):
+    """The run log names them, so the fix (an override row) needs no extra query."""
+    fake = FakeAthena(counts={"district_name_unmatched": 2})
+    with caplog.at_level("WARNING"):
+        assert run.deploy(fake) == 0                       # a warning, not a failure
+    assert fake.queries[-1] == "SELECT source, province, district_raw, issue FROM district_name_unmatched"
+    assert "2 district name(s) have no census match" in caplog.text

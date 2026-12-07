@@ -103,6 +103,7 @@ CREATE OR REPLACE TABLE STAGING.DISTRICT_NAME_OVERRIDE (
   ('Khyber Pakhtunkhwa', '(Lower)',                  NULL),
   ('Khyber Pakhtunkhwa', '(Upper)',                  NULL),
   -- Sindh
+  ('Sindh',              'Matai ri',                 'Matiari'),             -- pdf text glitch
   ('Sindh',              'Nawabshah',                'Shaheed Benazirabad'),
   ('Sindh',              'Shaheed',                  'Shaheed Benazirabad'),
   ('Sindh',              'Benazirabad',              'Shaheed Benazirabad'),
@@ -133,6 +134,11 @@ CREATE OR REPLACE TABLE STAGING.DISTRICT_NAME_OVERRIDE (
   ('Sindh',              'Tando',                    NULL),
   ('Sindh',              'Tando Allahyar Tando Muhammad Khan', NULL),
   -- Balochistan
+  ('Balochistan',        'Dera Bugti (South)',       'Dera Bugti'),          -- part of one census district
+  ('Balochistan',        'Dera Bugt i (South)',      'Dera Bugti'),
+  ('Balochistan',        'DBS',                      'Dera Bugti'),
+  ('Balochistan',        'Tump',                     'Kech'),                -- tehsil of Kech
+  ('Balochistan',        'Bashore',                  'Pishin'),              -- Barshore tehsil; census 2023 parent
   ('Balochistan',        'Quetat',                   'Quetta'),
   ('Balochistan',        'QueƩa',                    'Quetta'),        -- font glyph glitch
   ('Balochistan',        'Kachhi (Bolan)',           'Kachhi'),
