@@ -65,8 +65,9 @@ def restore_state(s3, bucket: str, out, prefix: str = S3_PREFIX) -> list[str]:
 
 
 def weeks_behind(latest_week: str, today: date) -> int:
-    """Whole weeks between the start of week 'YYYY-Www' and today. Computed like
-    STAGING.ISO_WEEK_START, so a bulletin numbered week 53 in a 52-week year still works."""
+    """Whole weeks between the start of week 'YYYY-Www' and today. Computed like the
+    week start in athena/01_staging.sql (from the Monday of the week holding 4 January),
+    so a bulletin numbered week 53 in a 52-week year still works."""
     year, week = (int(x) for x in latest_week.split("-W"))
     jan4 = date(year, 1, 4)
     start = jan4 - timedelta(days=jan4.isoweekday() - 1) + timedelta(weeks=week - 1)

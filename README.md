@@ -36,7 +36,7 @@ Method, all charts and limits: [`docs/eda.md`](docs/eda.md).
 | **Incremental, idempotent ingest.** A manifest of the weeks already done lives in S3, uploads are skipped when their sha256 matches, and the state file is written last. | A re-run does no extra work and cannot corrupt state. If an upload fails, S3 never claims that week is done. | Re-scraping everything each week |
 | **Event-driven Parquet conversion.** EventBridge triggers a Lambda that writes Parquet partitioned by year and week. | Athena scans only the weeks a query needs. There are no servers and no schedule to keep in step. | A Glue ETL job, which needs at least 1 DPU per run |
 | **Partition projection, not a crawler.** | New weeks can be queried at once. No crawler runs and no `MSCK REPAIR`. | Glue crawler |
-| **All modelling in SQL, one contract for two engines.** The staging views, star schema and 5 KPI views exist in both Athena and Snowflake, with the same columns. | The dashboard can switch engines. Tests keep the two sets of seed data identical. | Logic in pandas |
+| **All modelling in SQL views on Athena.** Staging views, a star schema and 5 KPI views, deployed by CI on merge. | Views are always fresh and cost nothing to store; data contracts (name maps, aliases, year-neutral columns) are tested in CI. | Logic in pandas, or a second warehouse |
 | **Census 2023 district names as the one standard.** | PDF names drift ("Quetat", "DBS", "Matai ri"). Every source maps to one key, and an `unmatched` view shows each new spelling. | Fuzzy matching at query time |
 | **Study years live in config, not in code.** | To study the next flood season, you change one row. A test fails the build if a year is hard-coded in SQL. | Hard-coded 2024/2025 filters |
 | **Cost guardrails.** The Athena workgroup has a 1 GB scan cap. Only the free tier and on-demand services are used. | The whole stack costs close to $0 a month. | An always-on warehouse |
@@ -47,10 +47,10 @@ More detail: [architecture](docs/architecture.md) · [idempotency, cost and moni
 
 | Layer | Tools |
 |---|---|
-| Ingestion | Python (pdfplumber, PyMuPDF, pandas, boto3), Docker, GitHub Actions cron |
+| Ingestion | Python (PyMuPDF, pandas, boto3), Docker, GitHub Actions cron |
 | Storage | Amazon S3: a raw zone (CSV, PDF) and a curated zone (Parquet) |
 | Transformation | AWS Lambda (pyarrow), EventBridge, SQL |
-| Catalog and query | AWS Glue Data Catalog, Amazon Athena, Snowflake |
+| Catalog and query | AWS Glue Data Catalog, Amazon Athena |
 | Operations | CloudFormation, CloudWatch alarms, SNS, scoped IAM policies |
 | Quality and delivery | pytest with moto (no cloud needed), cfn-lint, Dependabot, CI on every PR, CD for the SQL views |
 
@@ -74,8 +74,7 @@ To deploy to AWS (S3 bucket, GitHub secrets, the CloudFormation stack, then the 
 | Weekly ingest, S3 raw zone, monitoring | Live, runs every Monday |
 | AWS lake: Lambda, Glue, Athena, alerts | Live, deployed with CloudFormation |
 | Athena staging, star schema and KPI views | Live, deployed by CI on merge |
-| Snowflake warehouse (`snowflake/`) | SQL written. Deployment and testing in progress |
-| Dashboard (Looker Studio or Tableau) | In progress, on the 5 KPI views |
+| Dashboard (Looker Studio, via the Google Sheet export) | In progress, on the 5 KPI views |
 
 ## Repository map
 
@@ -84,7 +83,7 @@ main.py          one entry point: python main.py <weekly|scrape|upload|pakdata|a
 ingest/          scraper, PDF parser, S3 upload, the scheduled weekly job
 infra/           CloudFormation template and the Lambda
 athena/          Athena SQL: staging, star schema, KPI views, plus the deploy script
-snowflake/       Snowflake SQL, scripts 01 to 07, run in order
+bi/              Google Sheet export for the dashboard, and the dashboard plan
 eda/             chart script and its small summary data
 docs/            architecture, setup, operations, KPIs, data dictionary, EDA
 tests/           pytest suite
@@ -97,7 +96,7 @@ The data comes from [NIH Pakistan IDSR](https://www.nih.org.pk/phb/weekly-bullet
 ## Authors
 
 - **[Affan Ahmad Basra](https://github.com/AffanBasra)**: data pipeline, AWS lake, Athena model, CI/CD
-- **[Amna Akhtar Nawabi](https://github.com/aanawabi)**: Snowflake warehouse and dashboard
+- **[Amna Akhtar Nawabi](https://github.com/aanawabi)**: Athena model and KPIs, dashboard
 
 ## License
 

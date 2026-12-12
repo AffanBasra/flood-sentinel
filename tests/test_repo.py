@@ -86,7 +86,13 @@ def test_athena_views_deploy_when_the_sql_changes_on_main():
     assert "python main.py athena" in text
 
 
-def test_sheets_export_defaults_to_athena():
+def test_sheets_export_runs_with_the_aws_secrets():
     wf, text = _workflow("export_sheets.yml")
-    assert "KPI_SOURCE" in text and "athena" in text
-    assert "secrets.AWS_ACCESS_KEY_ID" in text
+    assert "secrets.AWS_ACCESS_KEY_ID" in text and "python main.py sheets" in text
+
+
+def test_no_snowflake_left_in_the_code():
+    """The project runs on AWS only; Snowflake was removed."""
+    assert not (ROOT / "snowflake").exists()
+    assert "snowflake" not in (ROOT / "requirements.txt").read_text(encoding="utf-8").lower()
+    assert "SNOWFLAKE" not in (ROOT / ".env.example").read_text(encoding="utf-8")
