@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1290 610" width="1290" height="610" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1290 480" width="1290" height="480" role="img" aria-labelledby="t d">
   <title id="t">Flood Sentinel architecture</title>
-  <desc id="d">NIH IDSR bulletins and pakdata reference data are ingested by GitHub Actions into an S3 raw zone. An AWS lake (EventBridge, Lambda, S3 curated Parquet, Glue Data Catalog, Athena) and Snowflake each model the data into the same five KPI views, which feed a dashboard.</desc>
+  <desc id="d">NIH IDSR bulletins and pakdata reference data are ingested by GitHub Actions into an S3 raw zone. An AWS lake (EventBridge, Lambda, S3 curated Parquet, Glue Data Catalog, Athena) models the data into five KPI views, which are exported to a Google Sheet that feeds a Looker Studio dashboard.</desc>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#57606A"/>
@@ -16,7 +16,7 @@
     </style>
   </defs>
 
-  <rect x="0.5" y="0.5" width="1289" height="609" rx="16" fill="#FFFFFF" stroke="#D0D7DE"/>
+  <rect x="0.5" y="0.5" width="1289" height="479" rx="16" fill="#FFFFFF" stroke="#D0D7DE"/>
 
   <text x="40" y="46" style="font-size:22px;font-weight:700">Flood Sentinel</text>
   <text x="40" y="70" class="m" style="font-size:13px">Weekly, incremental and tested: from disease-surveillance PDFs to district-level flood KPIs, on GitHub Actions and serverless AWS.</text>
@@ -25,7 +25,7 @@
   <text x="40" y="106" class="h">SOURCES</text>
   <text x="245" y="106" class="h">INGEST</text>
   <text x="505" y="106" class="h">RAW ZONE</text>
-  <text x="705" y="106" class="h">MODEL · TWO WAREHOUSES, ONE MODEL</text>
+  <text x="705" y="106" class="h">MODEL · SERVERLESS SQL ON AWS</text>
   <text x="1095" y="106" class="h">SERVE</text>
 
   <!-- sources -->
@@ -99,28 +99,15 @@
   <text x="902" y="343" class="b">athena-views (CD)</text>
   <text x="902" y="362" class="s">deploy on merge, check rows</text>
 
-  <!-- Snowflake -->
-  <rect x="705" y="414" width="370" height="130" rx="12" fill="#EEF9FD" stroke="#29B5E8" stroke-width="1.4" stroke-dasharray="6 4"/>
-  <text x="720" y="436" class="b" style="font-size:12px;fill:#11709A">Snowflake · same model · in progress</text>
-  <rect x="720" y="462" width="105" height="60" rx="8" fill="#FFFFFF" stroke="#29B5E8" stroke-width="1.4"/>
-  <text x="732" y="486" class="b">RAW</text>
-  <text x="732" y="504" class="s">COPY INTO</text>
-  <rect x="840" y="462" width="105" height="60" rx="8" fill="#FFFFFF" stroke="#29B5E8" stroke-width="1.4"/>
-  <text x="852" y="486" class="b">STAGING</text>
-  <text x="852" y="504" class="s">clean, map names</text>
-  <rect x="960" y="462" width="100" height="60" rx="8" fill="#FFFFFF" stroke="#29B5E8" stroke-width="1.4"/>
-  <text x="972" y="486" class="b">ANALYTICS</text>
-  <text x="972" y="504" class="s">star + KPIs</text>
-
   <!-- serve -->
   <rect x="1095" y="180" width="160" height="62" rx="10" fill="#FFFFFF" stroke="#8C959F" stroke-width="1.4" stroke-dasharray="6 4"/>
   <text x="1109" y="205" class="b">Google Sheet</text>
-  <text x="1109" y="224" class="s">optional KPI export</text>
+  <text x="1109" y="224" class="s">KPI export, Mondays</text>
   <rect x="1095" y="290" width="160" height="95" rx="10" fill="#FFFFFF" stroke="#8C959F" stroke-width="1.4" stroke-dasharray="6 4"/>
   <text x="1109" y="316" class="b">Dashboard</text>
-  <text x="1109" y="335" class="s">Looker Studio / Tableau</text>
-  <text x="1109" y="352" class="s">5 KPI views, same</text>
-  <text x="1109" y="367" class="s">columns in both</text>
+  <text x="1109" y="335" class="s">Looker Studio</text>
+  <text x="1109" y="352" class="s">reads the Sheet,</text>
+  <text x="1109" y="367" class="s">5 pages</text>
 
   <!-- flows -->
   <path class="flow" d="M205,195 H258"/>
@@ -133,17 +120,13 @@
   <path class="flow" d="M1015,210 V233"/>
   <path class="flow" d="M860,265 H878"/>
   <path class="todo" d="M1060,250 H1077 V211 H1093"/>
-  <path class="todo" d="M1060,282 H1077 V337 H1093"/>
-  <path class="todo" d="M587,398 V492 H718"/>
-  <path class="flow" d="M825,492 H838"/>
-  <path class="flow" d="M945,492 H958"/>
-  <path class="todo" d="M1060,492 H1175 V387"/>
+  <path class="todo" d="M1175,242 V288"/>
 
   <!-- footer -->
-  <line x1="40" y1="566" x2="1250" y2="566" stroke="#D0D7DE"/>
-  <path class="flow" d="M40,588 H78"/>
-  <text x="86" y="592" class="m">live</text>
-  <path class="todo" d="M124,588 H162"/>
-  <text x="170" y="592" class="m">in progress / optional</text>
-  <text x="1250" y="592" class="m" text-anchor="end">idempotent weekly runs · data contracts tested in CI · infrastructure as code · near-zero cost</text>
+  <line x1="40" y1="436" x2="1250" y2="436" stroke="#D0D7DE"/>
+  <path class="flow" d="M40,458 H78"/>
+  <text x="86" y="462" class="m">live</text>
+  <path class="todo" d="M124,458 H162"/>
+  <text x="170" y="462" class="m">in progress / optional</text>
+  <text x="1250" y="462" class="m" text-anchor="end">idempotent weekly runs · data contracts tested in CI · infrastructure as code · near-zero cost</text>
 </svg>

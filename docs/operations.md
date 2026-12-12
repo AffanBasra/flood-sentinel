@@ -9,15 +9,15 @@ Yes. Each layer only does new work, and re-running any step is safe.
 | Scrape (`ingest/scrape_idsr.py`) | `manifest.csv` lists every (year, week) already parsed. The runner starts empty, so `main.py weekly` first restores the manifest from S3. Only bulletins not in it are downloaded and parsed. | Yes. A second run finds 0 new weeks (tested: `test_run_on_fresh_runner_is_idempotent`). |
 | Failed weeks | A failed download, or a bulletin that parses to 0 rows, is **not** written to the manifest, so the next run retries it (while it is among the latest 8). | Yes. |
 | Upload (`ingest/upload_to_s3.py`) | `--skip-existing` compares a sha256 stored in S3 object metadata; unchanged files are skipped. `manifest.csv` and `parse_issues.csv` go last, and are held back if any data file failed, so S3 never claims a week is done before its files are there. | Yes. |
-| Snowflake load (`03_load.sql`) | `COPY INTO` keeps 64 days of load metadata and skips files it already loaded. A changed file (new ETag) is reloaded, and `STAGING.STG_IDSR_TYPED` keeps only its latest load. | Yes. |
-| Marts (`05_marts.sql`) | Full rebuild of a few thousand rows each week (not incremental), which is cheap and always consistent. | Yes. |
+| Lake transform (`infra/lake_transform.py`) | Runs once per new or changed CSV (S3 event) and writes one Parquet file per week to a fixed key, so a re-run replaces that file instead of adding duplicates. | Yes. |
+| Star schema and KPIs (`athena/02_marts.sql`, `03_kpi_views.sql`) | Views, computed on read over a few MB, so there is nothing to rebuild and they are never stale. | Yes. |
 
-This is change data capture at file level: new bulletins in, nothing re-scraped. The marts are a deliberate full refresh, because they are small.
+This is change data capture at file level: new bulletins in, nothing re-scraped. The model is views rather than tables, because the data is small.
 
 **Known limits**
 - `--latest 8`: if the job is broken for more than 8 weeks, older missed bulletins are not retried automatically. Run `python main.py scrape --years YYYY --weeks A B` once to backfill.
 - `--force` re-parses and appends duplicate rows to `parse_issues.csv` (the review log only; no effect on data).
-- GitHub can delay scheduled runs at busy times. If the 05:17 UTC run finishes after the 07:00 UTC Snowflake task, that week's data loads the following Monday.
+- GitHub can delay scheduled runs at busy times. The Sheets export runs at 09:17 UTC, four hours after the ingest; if the ingest is later than that, the dashboard shows that week's data the following Monday.
 
 ## Does it deploy to S3 correctly?
 
@@ -25,7 +25,7 @@ S3 is the storage layer, not where the code runs. The code runs on GitHub Action
 
 ```
 raw/idsr/pdf/IDSR_<year>_W<week>.pdf
-raw/idsr/csv/idsr_cases_<year>_w<week>.csv     <- loaded by Snowflake
+raw/idsr/csv/idsr_cases_<year>_w<week>.csv     <- converted to Parquet for Athena
 raw/idsr/manifest.csv, raw/idsr/parse_issues.csv  <- job state
 raw/idsr/runs/weekly_<timestamp>.json             <- run history (monitoring)
 raw/pakdata/*.csv                                  <- one-off reference data
@@ -50,7 +50,6 @@ Total: roughly 120-150 minutes a month, well inside the free 2,000. Expected Git
 Other costs:
 - **S3**: a few MB of PDFs per week; storage and requests are well under $0.10 a month.
 - **AWS lake** (`infra/lake.yaml`: Lambda, EventBridge, Glue Catalog, Athena, CloudWatch, SNS): within free allowances at this size, under $0.05 a month in total. Breakdown in [`infra/README.md`](../infra/README.md).
-- **Snowflake**: the real cost. Two serverless tasks run weekly on XSMALL and use credits, including on a trial. Suspend them at the end of the semester (`07_tasks.sql`).
 - The one-off backfill (about 54 bulletins, about 10 minutes) is a manual run.
 
 ## Monitoring and logging
@@ -64,4 +63,4 @@ Other costs:
 
 **Backfill**: Actions -> weekly-ingest -> Run workflow, with `latest` 0, `years` `2024 2025` and `weeks` `22 48`. It restores the manifest first, so weeks already in S3 are skipped. It takes about 10-15 minutes, which is free within the Actions allowance.
 - **Warnings only** (logged, job stays green): a bulletin link that fails to download, which is retried next week.
-- **Snowflake**: check task runs with the `TASK_HISTORY` query in `07_tasks.sql`.
+- **AWS lake**: a Lambda error raises a CloudWatch alarm that emails the address set in the stack (`infra/lake.yaml`).

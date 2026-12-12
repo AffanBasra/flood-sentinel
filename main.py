@@ -10,7 +10,7 @@ Commands:
     weekly    the scheduled job: restore, scrape, upload, monitor  (ingest/weekly.py)
     charts    rebuild the EDA charts in eda/charts/                (eda/make_charts.py)
     athena    create the Athena KPI views and check they have rows (athena/run.py)
-    sheets    copy the KPI views (Athena or Snowflake) to a Sheet  (bi/export_kpis_to_sheets.py)
+    sheets    copy the Athena KPI views to a Google Sheet          (bi/export_kpis_to_sheets.py)
 
 Run from the repo root: default paths (data/raw/..., eda/...) are relative to it.
 Log level: --log-level or the LOG_LEVEL env var (default INFO).
@@ -27,8 +27,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 
 
-# Imports happen inside each command, so `main.py scrape` does not load Snowflake,
-# gspread or matplotlib.
+# Imports happen inside each command, so `main.py scrape` does not load boto3's Athena
+# client, gspread or matplotlib.
 def _pakdata(argv):
     from ingest import load_pakdata
     return load_pakdata.main(argv)
@@ -67,8 +67,8 @@ def _charts(argv):
 
 
 def _sheets(argv):
-    _no_options("sheets", "Copy the KPI views to a Google Sheet. KPI_SOURCE=athena (default) needs "
-                          "AWS settings, KPI_SOURCE=snowflake needs SNOWFLAKE_*; both need GOOGLE_*.", argv)
+    _no_options("sheets", "Copy the Athena KPI views to a Google Sheet. Needs AWS settings "
+                          "and GOOGLE_*.", argv)
     from bi import export_kpis_to_sheets
     return export_kpis_to_sheets.main()
 

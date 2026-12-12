@@ -1,8 +1,7 @@
--- 03_kpi_views.sql: Athena (Trino) version of snowflake/06_kpi_views.sql. Same five KPI
--- views with the same columns (lower case), so bi/export_kpis_to_sheets.py and the Looker
--- report work from either source. Formulas and caveats: docs/kpis.md.
--- Translation notes: QUALIFY -> row_number() in a subquery; IFF -> IF; integer counts are
--- cast to double before dividing (Trino's 7 / 2 is 3).
+-- 03_kpi_views.sql: the five KPI views the dashboard reads (bi/export_kpis_to_sheets.py
+-- copies them to the Google Sheet), plus v_cases_enriched and v_rain_vs_cases.
+-- Formulas and caveats: docs/kpis.md. Integer counts are cast to double before
+-- dividing (Trino's 7 / 2 is 3).
 
 -- Base: one row per district x week x disease with all labels (study window of the
 -- baseline and study years only).
