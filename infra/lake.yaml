@@ -105,7 +105,7 @@ Resources:
           KEY_RE = re.compile(r"raw/idsr/csv/idsr_cases_(\d{4})_w(\d{1,2})\.csv")
           REF_RE = re.compile(r"raw/pakdata/(\w+)\.csv")
           COLUMNS = ["province", "district", "disease", "cases", "source_pdf"]
-          # pakdata columns the KPIs use (as in snowflake/02_raw_tables.sql); typed in Athena views
+          # pakdata columns the KPIs use, kept as text; typed in the Athena views
           REF = {
               "pak_census_districts": [
                   "district_code", "province", "division", "district", "area_sq_km", "population_2023",

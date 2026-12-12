@@ -8,11 +8,11 @@ Outputs:
     data/raw/idsr/manifest.csv                         year, epi_week, url, pdf_file, sha256, downloaded_at
 
 CSV contract (header row, UTF-8, one row per province x district x disease x week).
-Loaded into Snowflake RAW.IDSR_CASES by column name, so names must match:
+Read by name by the lake Lambda (infra/lake_transform.py), so names must match:
     year        int   bulletin year
     epi_week    int   ISO epi week (1-53)
     province    str   Sindh | Khyber Pakhtunkhwa | Balochistan | ...
-    district    str   district name exactly as printed (standardised later in Snowflake)
+    district    str   district name exactly as printed (standardised later in Athena)
     disease     str   disease label exactly as printed, e.g. "AD (Non-Cholera)"
     cases       int   suspected cases
     source_pdf  str   PDF file name
@@ -62,7 +62,7 @@ PROVINCES = {
 # PDF text glitches and names split over two lines, keyed by (province, raw name) so a
 # fragment like "Shaheed" is only completed in the province it belongs to. Fixed here
 # because they are extraction errors, not spellings; real spelling differences are
-# mapped to census names in Snowflake (STAGING.DISTRICT_NAME_OVERRIDE).
+# mapped to census names in Athena (district_name_override in athena/01_staging.sql).
 NAME_FIX = {
     ("KP", "Abbotat bad"): "Abbottabad", ("KP", "Batat gram"): "Battagram",
     ("Balochistan", "Jafaf rabad"): "Jaffarabad", ("Balochistan", "Quetat"): "Quetta",

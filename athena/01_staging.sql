@@ -1,18 +1,18 @@
--- 01_staging.sql: Athena (Trino) version of snowflake/04_staging.sql, as views in the
+-- 01_staging.sql: study settings, seed data and cleaning views, as views in the
 -- flood_sentinel database over the curated Parquet tables (infra/lake.yaml).
 -- Run by `python main.py athena` (athena/run.py), in order: 01, 02, 03.
 --
--- Differences from Snowflake, all forced by Athena:
+-- Notes:
 --   * Athena SQL has no user-defined functions, so NAME_KEY, PROVINCE_STD and ISO_WEEK_START are
 --     written inline: name key = lower(regexp_replace(x, '[^A-Za-z]', '')).
---   * Seed tables are views over VALUES (no INSERT into a view). Their rows must equal
---     the Snowflake seed rows; tests/test_athena.py checks that.
---   * Reference tables hold text (like Snowflake RAW), typed here with try_cast.
+--   * Seed tables are views over VALUES (no INSERT into a view). Edit the rows here and
+--     keep data/reference/district_map.csv in step (tests/test_sql_contracts.py checks).
+--   * Reference tables hold text, so loading never fails on a type; typed here with try_cast.
 --     Blank cells are '' rather than NULL; try_cast('' AS double) is NULL.
 --   * The curated tables hold one copy of each file, so there is no "latest load" filter.
 
 -- ---------------------------------------------------------------------------
--- Study settings: the one place to change years and week windows (same as Snowflake).
+-- Study settings: the one place to change years and week windows.
 -- ---------------------------------------------------------------------------
 CREATE OR REPLACE VIEW study_config AS
 SELECT * FROM (VALUES
@@ -28,7 +28,7 @@ SELECT * FROM (VALUES
 ) AS t (year, iso_week, note);
 
 -- ---------------------------------------------------------------------------
--- Seed data (copied from snowflake/04_staging.sql; a test keeps them equal)
+-- Seed data (edit these rows as new spellings appear)
 -- ---------------------------------------------------------------------------
 CREATE OR REPLACE VIEW district_name_override AS
 SELECT * FROM (VALUES

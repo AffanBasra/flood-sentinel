@@ -1,7 +1,7 @@
-"""Tests for the Athena KPI layer: athena/*.sql (Trino views mirroring snowflake/04-06)
+"""Tests for the Athena KPI layer: athena/*.sql (staging, star schema and KPI views)
 and athena/run.py (runs the SQL in the workgroup, then checks the KPI views have rows).
-There is no Athena in CI, so the SQL is checked against the Snowflake files it mirrors,
-and the runner against a fake client."""
+There is no Athena in CI, so the SQL is checked statically and the runner against a
+fake client."""
 import re
 
 import pytest
@@ -11,7 +11,7 @@ from bi.export_kpis_to_sheets import VIEWS
 from tests.helpers import ROOT
 from tests.test_sql_contracts import code
 
-ATHENA, SNOW = ROOT / "athena", ROOT / "snowflake"
+ATHENA = ROOT / "athena"
 
 
 def _rows(text, start):
@@ -25,39 +25,28 @@ def _rows(text, start):
     return {r for r in out if r}
 
 
-def test_study_config_matches_snowflake():
-    a = code(ATHENA / "01_staging.sql").split("VIEW study_config", 1)[1].split(";")[0]
-    s = code(SNOW / "04_staging.sql").split("TABLE STAGING.STUDY_CONFIG", 1)[1].split(";")[0]
-    assert re.findall(r"\b\d+\b", a) == re.findall(r"\b\d+\b", s)
-    a_cols = re.findall(r"\w+", a.split("AS t (")[1].split(")")[0])
-    assert a_cols == [c.lower() for c in re.findall(r"AS (\w+)", s)]
+def test_study_config_has_one_row_of_nine_settings():
+    rows = _rows(code(ATHENA / "01_staging.sql"), "VIEW study_config")
+    assert len(rows) == 1 and len(next(iter(rows))) == 9
 
 
-SEEDS = [  # (athena view, snowflake table)
-    ("VIEW week_data_note", "TABLE STAGING.WEEK_DATA_NOTE"),
-    ("VIEW district_name_override", "TABLE STAGING.DISTRICT_NAME_OVERRIDE"),
-    ("VIEW extra_district", "TABLE STAGING.EXTRA_DISTRICT"),
-    ("VIEW disease_alias AS", "TABLE STAGING.DISEASE_ALIAS"),
-    ("VIEW district_weather_city", "TABLE STAGING.DISTRICT_WEATHER_CITY"),
-]
+@pytest.mark.parametrize("view", ["week_data_note", "district_name_override", "extra_district",
+                                  "disease_alias AS", "district_weather_city"])
+def test_seed_views_have_rows(view):
+    assert _rows(code(ATHENA / "01_staging.sql"), f"VIEW {view}")
 
 
-@pytest.mark.parametrize("athena_view, snow_table", SEEDS)
-def test_seed_data_matches_snowflake(athena_view, snow_table):
-    a = _rows(code(ATHENA / "01_staging.sql"), athena_view)
-    s = _rows(code(SNOW / "04_staging.sql"), snow_table)
-    assert a and a == s
+def test_dim_disease_has_six_diseases_with_thresholds():
+    rows = _rows(code(ATHENA / "02_marts.sql"), "VIEW dim_disease")
+    assert len(rows) == 6
+    assert {r[1] for r in rows} == {"malaria", "acute_diarrhoea", "bloody_diarrhoea", "typhoid",
+                                    "cholera_awd", "dengue"}
 
 
-def test_dim_disease_matches_snowflake():
-    a = _rows(code(ATHENA / "02_marts.sql"), "VIEW dim_disease")
-    s = _rows(code(SNOW / "05_marts.sql"), "ANALYTICS.DIM_DISEASE AS")
-    assert len(a) == 6 and a == s
-
-
-def test_kpi_views_match_the_sheets_export():
-    created = set(re.findall(r"CREATE OR REPLACE VIEW (kpi_\w+)", code(ATHENA / "03_kpi_views.sql")))
-    assert created == {v.split(".")[-1].lower() for v in VIEWS} == set(run.KPI_VIEWS)
+def test_kpi_views_match_the_runner_and_the_sheets_export():
+    created = set(re.findall(r"CREATE OR REPLACE VIEW (\w+)", code(ATHENA / "03_kpi_views.sql")))
+    assert {v for v in created if v.startswith("kpi_")} == set(run.KPI_VIEWS)
+    assert set(VIEWS) <= created
 
 
 def test_years_come_from_study_config():
@@ -67,20 +56,18 @@ def test_years_come_from_study_config():
     assert re.findall(r"\b20\d\d\b", marts) == ["2000", "2099"]     # the dim_week calendar
 
 
-def test_kpi_columns_match_snowflake():
-    """Same KPI column names as Snowflake (lower case), so the Sheets tabs and the Looker
-    report work from either source."""
-    snow = code(SNOW / "06_kpi_views.sql").lower()
+def test_kpi_columns_the_dashboard_uses_exist():
+    """docs/kpis.md and the Looker report rely on these column names."""
     athena = code(ATHENA / "03_kpi_views.sql")
     for col in ["avg_weekly_flood_baseline", "avg_weekly_flood_study", "ratio_flood_study_baseline",
                 "ratio_pre_study_baseline", "baseline_adjusted_ratio", "min_avg_baseline_threshold",
                 "cases_per_reporting_district", "cases_per_100k_reporting_pop", "completeness_pct",
                 "weeks_after_rain_peak", "weeks_after_flood_ref"]:
-        assert col in snow and f"AS {col}" in athena, col
+        assert f"AS {col}" in athena, col
 
 
 def test_no_integer_division_on_counts():
-    """Trino divides integers as integers (7 / 2 = 3); Snowflake does not. Every average
+    """Trino divides integers as integers (7 / 2 = 3). Every average
     and percentage must divide a double."""
     for f in ("02_marts.sql", "03_kpi_views.sql"):
         for line in code(ATHENA / f).splitlines():

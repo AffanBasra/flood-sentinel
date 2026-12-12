@@ -1,4 +1,4 @@
--- 02_marts.sql: Athena (Trino) version of snowflake/05_marts.sql. Same star schema, as
+-- 02_marts.sql: the star schema (dimensions and facts), as
 -- views rather than rebuilt tables: the data is a few MB, so computing on read costs
 -- fractions of a cent and is never stale. Grain of fact_disease_weekly: one row per
 -- district x ISO week x disease that IDSR reported.
@@ -45,7 +45,6 @@ CROSS JOIN study_config c
 LEFT JOIN week_data_note n ON n.year = g.year AND n.iso_week = g.iso_week
 WHERE year_of_week(g.week_start_date) = g.year;   -- drops week 53 in 52-week years
 
--- Same rows as Snowflake ANALYTICS.DIM_DISEASE (a test keeps them equal).
 CREATE OR REPLACE VIEW dim_disease AS
 SELECT * FROM (VALUES
   (1, 'malaria',          'Malaria',                       'vector-borne', TRUE,  200),

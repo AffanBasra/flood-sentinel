@@ -1,26 +1,26 @@
-# Team plan (2 people, 2 weeks)
+# Team plan (2 people)
+
+The course asks for one platform, understood fully, so the project runs on AWS only: S3, Lambda, Glue and Athena, with GitHub Actions for the schedule and CI. An earlier Snowflake version of the model was removed; it is in the git history.
 
 ## Split
 
-| Person A: ingest, S3, GitHub Actions | Person B: Snowflake, Looker Studio |
+| Affan: ingest, AWS lake, CI/CD | Amna: Athena model and KPIs, dashboard |
 |---|---|
-| `scrape_idsr.py`: download + parse PDFs to CSV contract | Run `01` to `03`, storage integration with A |
-| `load_pakdata.py`, `upload_to_s3.py` | `04_staging.sql`: name mapping until unmatched list is empty |
-| S3 bucket + IAM role for Snowflake | `05_marts.sql`, `06_kpi_views.sql`, check numbers |
-| `weekly_ingest.yml` + repo secrets | `07_tasks.sql` (resume, then suspend at the end) |
-| Parsing QA: spot check 5 bulletins against PDFs | Looker Studio report (5 pages) |
+| `scrape_idsr.py`: download + parse PDFs to the CSV contract | Own and explain `athena/01_staging.sql` to `03_kpi_views.sql` |
+| `load_pakdata.py`, `upload_to_s3.py`, `weekly.py` | Keep `district_name_unmatched` empty (override rows + `district_map.csv`) |
+| `infra/lake.yaml`: Lambda, Glue, Athena workgroup, alarm | Check KPIs against the PDFs; tune hotspot thresholds in `dim_disease` |
+| Workflows and repo secrets | Google Sheet export setup and the Looker Studio report (5 pages, `bi/README.md`) |
+| Parsing QA: spot check bulletins against PDFs | Dashboard caveats and data-quality page |
 
 Shared: README, caveats, final presentation.
 
-## Timeline
+## Status
 
-| Day | Person A | Person B |
+| Part | Owner | Status |
 |---|---|---|
-| **1 (most of the build)** | Bucket + IAM role; `make pakdata upload`; scraper downloads all 2024-2025 PDFs; first parser pass | Snowflake setup `01`-`03`; load pakdata; `04`-`05` running on a hand-made sample IDSR CSV |
-| 2 | Parser covers all 3 provinces; full CSV upload | Load real IDSR; fix district names; `06` views |
-| 3-4 | Parser QA, fix edge cases (merged cells, renamed diseases) | Check KPIs against PDFs; tune hotspot guards |
-| 5-7 | GitHub Action + secrets; test `workflow_dispatch` | `07_tasks.sql`; Looker Studio pages 1-3 |
-| 8-10 | Help with report; write data caveats | Looker Studio pages 4-5; polish |
-| 11-14 | Buffer, final run, slides | Buffer, final run, slides; suspend tasks |
+| Weekly ingest, S3 raw zone, monitoring | Affan | Live |
+| AWS lake and Athena views | Affan built, Amna owns the explanation | Live, deployed by CI |
+| Google Sheet export | Amna (setup), Affan (secrets) | Code ready; needs the Google secrets |
+| Looker Studio dashboard | Amna | Not started |
 
-Definition of done: weekly Action green, tasks ran once on schedule, unmatched names empty, report shared.
+Definition of done: weekly Action green, Athena views deployed and non-empty, unmatched names empty, report shared, and both members can explain every KPI.

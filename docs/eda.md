@@ -26,13 +26,13 @@ A missing value means "not in the top 10", not zero. Treat these two as partial.
 ![Reporting completeness](../eda/charts/05_reporting_completeness.png)
 
 
-- About 20 raw district names were garbled by the PDF fonts ("Quetat") or split across lines ("Shaheed" / "Benazirabad"). They are fixed in the scraper (`NAME_FIX`) and mapped to census names in `data/reference/district_map.csv` and `STAGING.DISTRICT_NAME_OVERRIDE`, which also links each district to its census 2023 name. Hub and Usta Muhammad are new districts with no separate census row.
+- About 20 raw district names were garbled by the PDF fonts ("Quetat") or split across lines ("Shaheed" / "Benazirabad"). They are fixed in the scraper (`NAME_FIX`) and mapped to census names in `data/reference/district_map.csv` and `district_name_override` (`athena/01_staging.sql`), which also links each district to its census 2023 name. Hub and Usta Muhammad are new districts with no separate census row.
 - Karachi South jumps from 86 to 3,538 acute diarrhoea cases a week. This looks like a reporting change, not an outbreak. Flag it in the dashboard.
 - All counts are **suspected** cases, not lab confirmed.
 
 ## Findings
 
-Windows: province ratios use the peak flood weeks (ISO 33-40) against the pre-flood weeks (22-27). District tables use the wider monsoon window (28-40), which is also what the Snowflake KPI views use.
+Windows: province ratios use the peak flood weeks (ISO 33-40) against the pre-flood weeks (22-27). District tables use the wider monsoon window (28-40), which is also what the Athena KPI views use.
 
 **1. Rain: 2025 was wetter in the north and drier in the south** (late June to mid Sept).
 

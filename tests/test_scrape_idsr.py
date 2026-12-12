@@ -137,7 +137,7 @@ def test_write_week_csv_applies_contract(tmp_path):
 
 def test_name_fixes_apply_only_in_their_province(tmp_path):
     """Review finding: 'Shaheed' is a Sindh fragment (Shaheed Benazirabad); in another
-    province it must stay as printed, so Snowflake flags it instead of mislabelling it."""
+    province it must stay as printed, so the unmatched-names view flags it instead of mislabelling it."""
     rows = [["Sindh", "Shaheed", "Malaria", "1"], ["Balochistan", "Shaheed", "Malaria", "2"]]
     path, _, _ = s.write_week_csv(rows, 2025, 1, "x.pdf", tmp_path)
     with open(path, newline="", encoding="utf-8") as f:

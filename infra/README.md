@@ -1,6 +1,6 @@
 # AWS lake (Athena)
 
-`lake.yaml` is a CloudFormation stack that adds a query layer on AWS next to Snowflake:
+`lake.yaml` is a CloudFormation stack that makes the raw S3 files queryable in Athena:
 
 ```
 raw/idsr/csv/*.csv, raw/pakdata/*.csv --(S3 -> EventBridge "Object Created")--> Lambda lake_transform.py
@@ -14,7 +14,7 @@ Lambda errors -> CloudWatch alarm -> SNS email
 | Table | Source | Columns |
 |---|---|---|
 | `idsr_cases` | weekly IDSR CSVs | typed; partitions `year`, `epi_week` |
-| `pak_census_districts`, `pak_weather`, `pak_floods_2022` | pakdata reference CSVs (`reference-data` workflow) | only the columns the KPIs use, all text, like Snowflake `RAW`; the views type them with `TRY_CAST` |
+| `pak_census_districts`, `pak_weather`, `pak_floods_2022` | pakdata reference CSVs (`reference-data` workflow) | only the columns the KPIs use, all text; the views type them with `TRY_CAST` |
 
 | Piece | Why this choice |
 |---|---|
@@ -24,7 +24,7 @@ Lambda errors -> CloudWatch alarm -> SNS email
 | One file per week, overwritten on re-run | Idempotent: re-processing a week replaces its file rather than adding duplicates. |
 | Checks in the Lambda | A CSV with missing columns, rows from another week or negative counts fails the invocation, stays out of the lake, and the alarm emails you. |
 | Workgroup scan cap | No query can scan more than 1 GB (about half a cent), whatever is typed. |
-| Reference data as text | Mirrors Snowflake `RAW` (all `VARCHAR`): loading never fails on a type, typing is done once in the views, and columns are picked by name, so a reordered pakdata CSV still loads. |
+| Reference data as text | Loading never fails on a type, typing is done once in the views, and columns are picked by name, so a reordered pakdata CSV still loads. |
 | Inline Lambda code | The stack deploys from the console with no packaging step. A test keeps the inline copy identical to `lake_transform.py`, and CI runs `cfn-lint` on the template. |
 
 ## Deploy (console, about 10 minutes)
@@ -60,9 +60,9 @@ From then on, every CSV the Monday job uploads is converted within seconds, and 
 
 ## KPI views (`athena/`)
 
-The same model as `snowflake/04-06`, in Athena SQL, as views: `01_staging.sql` (study settings, seed data, cleaning), `02_marts.sql` (star schema), `03_kpi_views.sql` (the five KPI views). Column names match Snowflake in lower case, so the Sheets export and the Looker report work from either warehouse. Differences forced by Athena: no SQL functions (name key and province rules are inline), seed tables are views over `VALUES` (a test keeps the rows equal to Snowflake's), and integer counts are cast to double before dividing (Trino's `7 / 2` is `3`).
+Three files of SQL views: `01_staging.sql` (study settings, seed data, cleaning), `02_marts.sql` (star schema), `03_kpi_views.sql` (the five KPI views and `v_rain_vs_cases`). Athena SQL has no user-defined functions, so the name key and province rules are inline; seed tables are views over `VALUES` (tests check the district overrides against `data/reference/district_map.csv` and the disease aliases cover each disease once); and integer counts are cast to double before dividing (Trino's `7 / 2` is `3`).
 
-The Sheets export reads Athena by default. Set the repo variable `KPI_SOURCE` to `snowflake` to read Snowflake instead.
+The Sheets export (`python main.py sheets`) reads these views; the dashboard reads the Sheet (`bi/README.md`).
 
 To update the stack after a change to `lake.yaml`: CloudFormation -> the stack -> Update -> Replace existing template -> upload the new `lake.yaml`, keep the parameters. Then run the Lambda test event `{"backfill": true}` again if the change affects existing files.
 To remove it: delete the stack. Curated files and Athena results in the bucket stay; delete `curated/` and `athena-results/` yourself if needed.

@@ -6,6 +6,5 @@ python-dotenv>=1.2.4
 pakdata>=0.1.1
 # EDA charts
 matplotlib>=3.11.2
-# BI backup export (bi/export_kpis_to_sheets.py)
-snowflake-connector-python>=5.2.0
+# Dashboard data export to Google Sheets (bi/export_kpis_to_sheets.py)
 gspread>=6.2.1

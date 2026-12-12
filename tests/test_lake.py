@@ -64,7 +64,7 @@ def test_target_key_for_reference_data():
 
 
 def test_reference_csv_keeps_declared_columns_as_text():
-    """Like Snowflake RAW: only the declared columns, all text; typing happens in views.
+    """Only the declared columns, all text; typing happens in views.
     Blanks stay empty strings, so TRY_CAST in Athena turns them into NULL."""
     data, rows = lt.ref_to_parquet(CENSUS, "pak_census_districts")
     df = pd.read_parquet(io.BytesIO(data))
