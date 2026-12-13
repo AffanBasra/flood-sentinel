@@ -12,7 +12,6 @@
       .s { font-size: 11px; fill: #424A53; }
       .m { font-size: 11px; fill: #57606A; }
       .flow { stroke: #57606A; stroke-width: 1.6; fill: none; marker-end: url(#a); }
-      .todo { stroke: #8C959F; stroke-width: 1.6; fill: none; stroke-dasharray: 5 4; marker-end: url(#a); }
     </style>
   </defs>
 
@@ -100,10 +99,10 @@
   <text x="902" y="362" class="s">deploy on merge, check rows</text>
 
   <!-- serve -->
-  <rect x="1095" y="180" width="160" height="62" rx="10" fill="#FFFFFF" stroke="#8C959F" stroke-width="1.4" stroke-dasharray="6 4"/>
+  <rect x="1095" y="180" width="160" height="62" rx="10" fill="#FFFFFF" stroke="#24292F" stroke-width="1.4"/>
   <text x="1109" y="205" class="b">Google Sheet</text>
   <text x="1109" y="224" class="s">KPI export, Mondays</text>
-  <rect x="1095" y="290" width="160" height="95" rx="10" fill="#FFFFFF" stroke="#8C959F" stroke-width="1.4" stroke-dasharray="6 4"/>
+  <rect x="1095" y="290" width="160" height="95" rx="10" fill="#FFFFFF" stroke="#24292F" stroke-width="1.4"/>
   <text x="1109" y="316" class="b">Dashboard</text>
   <text x="1109" y="335" class="s">Looker Studio</text>
   <text x="1109" y="352" class="s">reads the Sheet,</text>
@@ -119,14 +118,12 @@
   <path class="flow" d="M945,180 H968"/>
   <path class="flow" d="M1015,210 V233"/>
   <path class="flow" d="M860,265 H878"/>
-  <path class="todo" d="M1060,250 H1077 V211 H1093"/>
-  <path class="todo" d="M1175,242 V288"/>
+  <path class="flow" d="M1060,250 H1077 V211 H1093"/>
+  <path class="flow" d="M1175,242 V288"/>
 
   <!-- footer -->
   <line x1="40" y1="436" x2="1250" y2="436" stroke="#D0D7DE"/>
   <path class="flow" d="M40,458 H78"/>
-  <text x="86" y="462" class="m">live</text>
-  <path class="todo" d="M124,458 H162"/>
-  <text x="170" y="462" class="m">in progress / optional</text>
+  <text x="86" y="462" class="m">all parts live</text>
   <text x="1250" y="462" class="m" text-anchor="end">idempotent weekly runs · data contracts tested in CI · infrastructure as code · near-zero cost</text>
 </svg>
