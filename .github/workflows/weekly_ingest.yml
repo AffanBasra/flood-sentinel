@@ -1,7 +1,7 @@
 name: weekly-ingest
 
 # Scrape new NIH IDSR bulletins and push PDFs + parsed CSVs to S3.
-# Snowflake loads them at 07:00 UTC (snowflake/07_tasks.sql).
+# Each new CSV is converted to Parquet for Athena within seconds (infra/lake.yaml).
 # `python main.py weekly` (ingest/weekly.py) restores the manifest from S3, so weeks
 # already parsed are skipped; --latest 8 catches up if a few Mondays were missed.
 # The job fails (and GitHub emails the workflow owner) when a bulletin parses to 0 rows,

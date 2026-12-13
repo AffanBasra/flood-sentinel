@@ -1,10 +1,9 @@
 name: export-kpis-to-sheets
 
-# Backup data source for Looker Studio: copy the five KPI views into a Google Sheet.
-# Reads Athena by default (KPI_SOURCE repo variable, "athena" or "snowflake"). Runs after
-# the weekly ingest (Monday 05:17 UTC) and the Snowflake tasks (07:00 UTC), so it exports
-# this week's data. Needs GOOGLE_SHEET_ID and GOOGLE_SERVICE_ACCOUNT_KEY (the JSON key),
-# plus the AWS secrets (athena) or SNOWFLAKE_* secrets (snowflake). Skips if not set up.
+# Data source for the Looker Studio dashboard: copy the Athena KPI views (and the
+# rain-vs-cases view) into a Google Sheet. Runs four hours after the weekly ingest
+# (Monday 05:17 UTC), so it exports this week's data. Needs GOOGLE_SHEET_ID and
+# GOOGLE_SERVICE_ACCOUNT_KEY (the JSON key), plus the AWS secrets. Skips if not set up.
 on:
   schedule:
     - cron: "17 9 * * 1"   # Monday 09:17 UTC
@@ -18,17 +17,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      KPI_SOURCE: ${{ vars.KPI_SOURCE || 'athena' }}
+      
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_DEFAULT_REGION: ${{ secrets.AWS_REGION }}
-      SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
-      SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
-      SNOWFLAKE_PASSWORD: ${{ secrets.SNOWFLAKE_PASSWORD }}
-      SNOWFLAKE_ROLE: ${{ secrets.SNOWFLAKE_ROLE }}
-      SNOWFLAKE_WAREHOUSE: ${{ secrets.SNOWFLAKE_WAREHOUSE }}
-      SNOWFLAKE_DATABASE: ${{ secrets.SNOWFLAKE_DATABASE }}
       GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
       GCP_SA_KEY: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_KEY }}
     steps:
@@ -37,9 +30,6 @@ jobs:
         run: |
           if [ -z "$GCP_SA_KEY" ] || [ -z "$GOOGLE_SHEET_ID" ]; then
             echo "Google secrets not set; skipping export."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          elif [ "$KPI_SOURCE" = "snowflake" ] && [ -z "$SNOWFLAKE_ACCOUNT" ]; then
-            echo "KPI_SOURCE is snowflake but SNOWFLAKE_ACCOUNT is not set; skipping export."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
