@@ -20,7 +20,7 @@ Shared: README, caveats, final presentation.
 |---|---|---|
 | Weekly ingest, S3 raw zone, monitoring | Affan | Live |
 | AWS lake and Athena views | Affan built, Amna owns the explanation | Live, deployed by CI |
-| Google Sheet export | Amna (setup), Affan (secrets) | Code ready; needs the Google secrets |
-| Looker Studio dashboard | Amna | Not started |
+| Google Sheet export | Amna (setup), Affan (secrets) | Live, runs every Monday after the ingest |
+| Looker Studio dashboard | Amna | Done, 5 pages: [open the dashboard](https://datastudio.google.com/reporting/0f543025-1c8b-42f0-bdf9-717a28436129) |
 
 Definition of done: weekly Action green, Athena views deployed and non-empty, unmatched names empty, report shared, and both members can explain every KPI.

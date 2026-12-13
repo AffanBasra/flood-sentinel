@@ -74,7 +74,7 @@ To deploy to AWS (S3 bucket, GitHub secrets, the CloudFormation stack, then the 
 | Weekly ingest, S3 raw zone, monitoring | Live, runs every Monday |
 | AWS lake: Lambda, Glue, Athena, alerts | Live, deployed with CloudFormation |
 | Athena staging, star schema and KPI views | Live, deployed by CI on merge |
-| Dashboard (Looker Studio, via the Google Sheet export) | In progress, on the 5 KPI views |
+| Dashboard (Looker Studio, via the Google Sheet export) | Live, 5 pages: [open the dashboard](https://datastudio.google.com/reporting/0f543025-1c8b-42f0-bdf9-717a28436129) |
 
 ## Repository map
 
