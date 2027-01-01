@@ -1,9 +1,9 @@
 requests>=2.34.2
-pymupdf>=2.2
+pymupdf>=2.3
 pandas>=3.1.2
-boto3>=1.44.17
-python-dotenv>=1.2.4
-pakdata>=0.1.1
+boto3>=1.45.10
+python-dotenv>=1.2.5
+pakdata>=0.2.0
 # EDA charts
 matplotlib>=3.11.2
 # Dashboard data export to Google Sheets (bi/export_kpis_to_sheets.py)
