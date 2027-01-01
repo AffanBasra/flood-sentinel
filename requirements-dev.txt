@@ -1,6 +1,6 @@
 -r requirements.txt
 pytest>=9.2.0
-moto[s3]>=5.2.6
-pyyaml>=6.0.4
-pyarrow>=21.0
-cfn-lint>=1.0
+moto[s3]>=5.2.7
+pyyaml>=6.0.5
+pyarrow>=27.0.0
+cfn-lint>=1.64.0
